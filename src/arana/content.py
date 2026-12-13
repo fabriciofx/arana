@@ -78,8 +78,7 @@ class Retry(Content):
             while len(data) == 0 and retries <= self.__max_retries:
                 self.__random_wait.run()
                 try:
-                    url = self.__origin.url()
-                    page = self.__browser.page(url)
+                    page = self.__browser.page(self.__origin.url())
                     resp = page.open()
                     if resp.status() == status_ok:
                         data = self.__origin.refine(resp)
