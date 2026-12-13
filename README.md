@@ -12,6 +12,10 @@ Chromium, Firefox and WebKit browsers.
 - Provide a strong OOP composition API usage
 - Pass Cloudflare web scrap protection for sites
 
+## Requirements
+
+- Python 3.11 or newer.
+
 ## How to use
 
 Install it using `pip` command:
