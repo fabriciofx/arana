@@ -1,10 +1,6 @@
 version = 1
 revision = 5
 requires-python = ">=3.11"
-resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
-]
 
 [[package]]
 name = "apify-fingerprint-datapoints"
@@ -26,8 +22,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "fake-https-server", version = "0.0.13", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14'" },
-    { name = "fake-https-server", version = "0.0.15", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14'" },
+    { name = "fake-https-server" },
     { name = "pytest-playwright" },
     { name = "pytest-xdist" },
 ]
@@ -35,14 +30,14 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "browserforge", specifier = ">=1.2.4" },
-    { name = "playwright", specifier = ">=1.58.0" },
+    { name = "playwright", specifier = ">=1.66.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fake-https-server", specifier = ">=0.0.13" },
-    { name = "pytest-playwright", specifier = ">=0.7.2" },
-    { name = "pytest-xdist", specifier = ">=3.8.0" },
+    { name = "fake-https-server", specifier = ">=0.0.15" },
+    { name = "pytest-playwright", specifier = ">=0.10.0" },
+    { name = "pytest-xdist", specifier = ">=3.9.0" },
 ]
 
 [[package]]
@@ -87,28 +82,10 @@ wheels = [
 
 [[package]]
 name = "fake-https-server"
-version = "0.0.13"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.14'",
-]
-dependencies = [
-    { name = "random-port", version = "0.0.9", source = { registry = "https://pypi.org/simple" } },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/42/1c/6c3b716e12607c2b083120287c770972815ac1b41cfc2707d973ec322913/fake_https_server-0.0.13.tar.gz", hash = "sha256:eafa5baaaffe545af5e76dca876446ce2da564991e80a15af7543f36b113d1c6", size = 5062, upload-time = "2026-04-23T20:16:01.926Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/7d/949257e506dc8ab92d678304dc91533cbeafd6a8ee5f88c5af95ba3a3984/fake_https_server-0.0.13-py3-none-any.whl", hash = "sha256:980e8ee6512dd4358cd25ef6964e780c44cf7bcce052d5ee39b3d488c050e6ed", size = 5911, upload-time = "2026-04-23T20:16:00.583Z" },
-]
-
-[[package]]
-name = "fake-https-server"
 version = "0.0.15"
 source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version < '3.14'",
-]
 dependencies = [
-    { name = "random-port", version = "0.0.12", source = { registry = "https://pypi.org/simple" } },
+    { name = "random-port" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/16/8f/98c7da741390120c7cf3c2703ea3c1c4f6176b5f3a5317e6c04736ecc571/fake_https_server-0.0.15.tar.gz", hash = "sha256:895232882247c1b73bb81ea161b99aa24815407dbacb01055ebc9dd4c7942afa", size = 5177, upload-time = "2026-12-13T17:39:03.592Z" }
 wheels = [
@@ -305,23 +282,8 @@ wheels = [
 
 [[package]]
 name = "random-port"
-version = "0.0.9"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.14'",
-]
-sdist = { url = "https://files.pythonhosted.org/packages/4e/ab/20982d60247e42d84b077e3b7271a344d26f0a65ab4dea171dafad766685/random_port-0.0.9.tar.gz", hash = "sha256:bc317b8789a69fb71b6037b7bb399560f060df42462e3f2f6630c79b152e5cc2", size = 3297, upload-time = "2026-04-23T19:28:57.291Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/0a/3f/9d22409c6b20e8af69708675ff86eb119dae3ff35101ef3f4ecb4ca4db03/random_port-0.0.9-py3-none-any.whl", hash = "sha256:0f0ad971673e99fe19acece2b0a021df565515ef110a890e2c2becda565d0687", size = 4143, upload-time = "2026-04-23T19:28:55.965Z" },
-]
-
-[[package]]
-name = "random-port"
 version = "0.0.12"
 source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version < '3.14'",
-]
 sdist = { url = "https://files.pythonhosted.org/packages/ae/3c/ec81b79c187851231bd361bc05d060a1186c74a0ab235eca1f6e64cc092e/random_port-0.0.12.tar.gz", hash = "sha256:3fbc0db48593b5e1a8cb3b5b87d11cd5445acefecc389686839813b24225bd89", size = 3346, upload-time = "2026-12-13T17:04:28.099Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/cf/c7/e4fd387d62386185a8abaf132be3d34e4f3d32c643da9180e4b5486236d6/random_port-0.0.12-py3-none-any.whl", hash = "sha256:d4a0524b536b390ebaea2d0365c7b7eeac6e203df0d3906acf8e1c116f7d1276", size = 4179, upload-time = "2026-12-13T17:04:26.947Z" },
