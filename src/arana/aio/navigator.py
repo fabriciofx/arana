@@ -6,9 +6,8 @@ from typing import final
 
 from playwright.async_api import Browser, Playwright, async_playwright
 
-import arana.aio.page
 from arana.aio.engine import Engine
-from arana.aio.page import FingerprintedPages, Page
+from arana.aio.page import FingerprintedPages, Logged, Page
 from arana.console import Console, StdConsole
 
 
@@ -117,7 +116,7 @@ class Instrumented(Navigator):
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Creating a new page... ")
-        page = arana.aio.page.Logged(
+        page = Logged(
             await self.__origin.page(url), self.__hours, self.__console
         )
         self.__console.logln("done.")

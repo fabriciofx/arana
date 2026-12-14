@@ -6,10 +6,9 @@ from typing import final
 
 from playwright.sync_api import sync_playwright
 
-import arana.sync.page
 from arana.console import Console, StdConsole
 from arana.sync.engine import Engine
-from arana.sync.page import Page, PwPage
+from arana.sync.page import Logged, Page, PwPage
 
 
 class Navigator(ABC):
@@ -98,9 +97,7 @@ class Instrumented(Navigator):
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Creating a new page... ")
-        page = arana.sync.page.Logged(
-            self.__origin.page(url), self.__hours, self.__console
-        )
+        page = Logged(self.__origin.page(url), self.__hours, self.__console)
         self.__console.logln("done.")
         return page
 
