@@ -5,7 +5,8 @@ from typing import final
 
 from playwright.async_api import Browser, Playwright
 
-from arana.aio.page import FingerprintedPages, Logged, Page
+from arana.aio.page import Logged, Page
+from arana.aio.pages import FingerprintedPages
 from arana.console import Console, StdConsole
 from arana.timestamp import ZonedTimestamp
 

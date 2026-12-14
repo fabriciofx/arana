@@ -4,9 +4,6 @@ from abc import ABC, abstractmethod
 from contextlib import suppress
 from typing import final
 
-from browserforge.fingerprints import FingerprintGenerator
-from browserforge.injectors.playwright import AsyncNewContext
-from playwright.async_api import Browser
 from playwright.async_api import BrowserContext as Session
 from playwright.async_api import Error as Failure
 from playwright.async_api import Page as Pwpg
@@ -116,46 +113,6 @@ class PwPage(Page):
                 "window.document.documentElement.scrollHeight"
             )
         return True
-
-
-class Pages(ABC):
-    """Source of new asynchronous pages.
-
-    +-------------------------------------------------------+
-    | Something able to create a fresh page bound to an url |
-    | whenever asked.                                       |
-    +-------------------------------------------------------+
-    """
-
-    @abstractmethod
-    async def page(self, url: str) -> Page:
-        pass
-
-
-@final
-class FingerprintedPages(Pages):
-    """Pages disguised with a random browser fingerprint.
-
-    +-----------------------------------------------------------+
-    | Every page lives in its own context, disguised as a real  |
-    | desktop browser by a fresh random fingerprint, and trusts |
-    | any HTTPS certificate.                                    |
-    +-----------------------------------------------------------+
-    """
-
-    def __init__(self, browser: Browser) -> None:
-        self.__browser = browser
-
-    async def page(self, url: str) -> Page:
-        session = await AsyncNewContext(
-            self.__browser,
-            fingerprint=FingerprintGenerator().generate(
-                browser=("chrome", "firefox", "safari", "edge"),
-                os=("windows", "macos", "linux"),
-            ),
-            ignore_https_errors=True,
-        )
-        return PwPage(session, await session.new_page(), url)
 
 
 @final
