@@ -42,10 +42,13 @@ interface Page {
 }
 
 interface Navigator {
-    open(headless: bool = True): None
-    close(): None
+    session(headless: bool = True): Session
     name(): str
+}
+
+interface Session {
     page(url: str): Page
+    close(): None
 }
 
 interface Engine {
@@ -99,6 +102,8 @@ class Firefox
 class Webkit
 class Headed
 class Instrumented
+class PwSession
+class Traced
 
 class FileConfig
 class FakeConfig
@@ -130,6 +135,9 @@ Engine <|.. Webkit
 Navigator <|.. Instrumented
 Navigator <|.. Headed
 
+Session <|.. PwSession
+Session <|.. Traced
+
 Config <|.. FileConfig
 Config <|.. FakeConfig
 
@@ -143,7 +151,8 @@ Content <|.. RetriedContent
 Frame <.. Html
 Element <.. Html
 Response <.. Page
-Page <.. Navigator
+Page <.. Session
+Session <.. Navigator
 RandomWait <.. Page
 RandomInt <.. Page
 
@@ -151,6 +160,7 @@ Response <.. Content
 Html <-- Response
 
 Console <-- Instrumented
+Console <-- Traced
 Console <-- LoggedPage
 Console <-- LoggedContent
 

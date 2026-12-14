@@ -61,11 +61,10 @@ class FlakyPage(Page):
 
 async def test_async_page_keeps_url() -> None:
     url = f"https://www.example.com/{random.randint(1, 99999)}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(url)
-        await browser.close()
+        session = await Async(Chromium()).session()
+        page = await session.page(url)
+        await session.close()
     assert page.url() == url, "PwPage lost the url it was created with"
 
 
@@ -73,13 +72,12 @@ async def test_async_page_reads_element_text() -> None:
     msg = f"Spider {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<p id='spider'>{msg}</p>")))
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(f"https://localhost:{server.port()}")
+        session = await Async(Chromium()).session()
+        page = await session.page(f"https://localhost:{server.port()}")
         response = await page.open()
         text = await response.html().element("#spider").text()
-        await browser.close()
+        await session.close()
     server.stop()
     assert text == msg, "PwElement did not read the element text"
 
@@ -88,13 +86,12 @@ async def test_async_page_reads_element_attribute() -> None:
     link = f"/web/{random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<a href='{link}'>web</a>")))
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(f"https://localhost:{server.port()}")
+        session = await Async(Chromium()).session()
+        page = await session.page(f"https://localhost:{server.port()}")
         response = await page.open()
         href = await response.html().by_role("link").attribute("href")
-        await browser.close()
+        await session.close()
     server.stop()
     assert href == link, "PwElement did not read the element attribute"
 
@@ -104,13 +101,12 @@ async def test_async_page_scrolls() -> None:
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(120):
-        await browser.open()
-        page = await browser.page(f"https://localhost:{server.port()}/")
+        session = await Async(Chromium()).session()
+        page = await session.page(f"https://localhost:{server.port()}/")
         await page.open()
         done = await page.scroll(RandomWait(0, 0))
-        await browser.close()
+        await session.close()
     server.stop()
     assert done, "PwPage did not finish scrolling"
 
@@ -119,14 +115,13 @@ async def test_async_logged_page_logs_open_and_close() -> None:
     server = Daemon(FakeHttpsServer(ContentGet("Web")))
     server.start()
     console = FakeConsole()
-    browser = Async(Chromium())
     url = f"https://localhost:{server.port()}/web"
     async with asyncio.timeout(60):
-        await browser.open()
-        page = Logged(await browser.page(url), console=console)
+        session = await Async(Chromium()).session()
+        page = Logged(await session.page(url), console=console)
         await page.open()
         await page.close()
-        await browser.close()
+        await session.close()
     server.stop()
     assert re.search(
         rf"\[[0-9:.]{{15}}] Opening '{url}'... done.\n"
@@ -148,12 +143,11 @@ async def test_async_retried_recovers_without_waiting() -> None:
         )
     )
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(90):
-        await browser.open()
+        session = await Async(Chromium()).session()
         page = Retried(
             Logged(
-                await browser.page(f"https://localhost:{server.port()}/"),
+                await session.page(f"https://localhost:{server.port()}/"),
                 console=FakeConsole(),
             ),
             RandomWait(0, 0),
@@ -161,7 +155,7 @@ async def test_async_retried_recovers_without_waiting() -> None:
         )
         response = await page.open()
         content = await response.html().content()
-        await browser.close()
+        await session.close()
     server.stop()
     assert content == f"<html><head></head><body>{msg}</body></html>", (
         "Retried page did not recover after the server failures"
@@ -179,16 +173,15 @@ async def test_async_retried_gives_up_after_max_retries() -> None:
         )
     )
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
+        session = await Async(Chromium()).session()
         page = Retried(
-            await browser.page(f"https://localhost:{server.port()}/"),
+            await session.page(f"https://localhost:{server.port()}/"),
             RandomWait(0, 0),
             random.randint(1, 3),
         )
         response = await page.open()
-        await browser.close()
+        await session.close()
     server.stop()
     assert response.status() == not_found, (
         "Retried page did not give up after its maximum retries"
@@ -200,17 +193,16 @@ async def test_async_opens_pages_concurrently() -> None:
     success_ok = 200
     server = Daemon(FakeHttpsServer(ContentGet("Many spiders")))
     server.start()
-    browser = Async(Chromium())
     async with asyncio.timeout(120):
-        await browser.open()
+        session = await Async(Chromium()).session()
         pages = await asyncio.gather(
             *(
-                browser.page(f"https://localhost:{server.port()}/{index}")
+                session.page(f"https://localhost:{server.port()}/{index}")
                 for index in range(total)
             )
         )
         responses = await asyncio.gather(*(page.open() for page in pages))
-        await browser.close()
+        await session.close()
     server.stop()
     assert [response.status() for response in responses] == [
         success_ok
@@ -222,16 +214,15 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
+        session = await Async(Chromium()).session()
         page = Logged(
-            await browser.page("https://www.example.com"), hours, console
+            await session.page("https://www.example.com"), hours, console
         )
         before = datetime.now(zone).strftime("%H")
         await page.close()
         after = datetime.now(zone).strftime("%H")
-        await browser.close()
+        await session.close()
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Logged page ignored the {hours} hours timezone offset"
     )

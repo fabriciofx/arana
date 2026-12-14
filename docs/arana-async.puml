@@ -48,10 +48,13 @@ interface Pages {
 }
 
 interface Navigator {
-    async open(headless: bool = True): None
-    async close(): None
+    async session(headless: bool = True): Session
     name(): str
+}
+
+interface Session {
     async page(url: str): Page
+    async close(): None
 }
 
 interface Engine {
@@ -88,6 +91,8 @@ class Firefox
 class Webkit
 class Headed
 class Instrumented
+class PwSession
+class Traced
 
 class ContentText
 class "Logged" as LoggedContent
@@ -117,6 +122,9 @@ Engine <|.. Webkit
 Navigator <|.. Instrumented
 Navigator <|.. Headed
 
+Session <|.. PwSession
+Session <|.. Traced
+
 Content <|.. ContentText
 Content <|.. LoggedContent
 Content <|.. RetriedContent
@@ -125,15 +133,17 @@ Frame <.. Html
 Element <.. Html
 Response <.. Page
 PwPage <.. FingerprintedPages
-FingerprintedPages <.. Async
+FingerprintedPages <.. PwSession
+Session <.. Async
 Engine <-- Async
 RandomWait <.. Page
 
 Response <.. Content
-Navigator <-- RetriedContent
+Session <-- RetriedContent
 Html <-- Response
 
 Console <-- Instrumented
+Console <-- Traced
 Console <-- LoggedPage
 Console <-- LoggedContent
 

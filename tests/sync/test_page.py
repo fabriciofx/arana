@@ -60,19 +60,17 @@ class FlakyPage(Page):
 
 def test_url() -> None:
     url = "https://www.example.com"
-    browser = Sync(Chromium())
-    browser.open()
-    page = browser.page(url)
+    session = Sync(Chromium()).session()
+    page = session.page(url)
     assert page.url() == url
-    browser.close()
+    session.close()
 
 
 def test_not_open() -> None:
-    browser = Sync(Chromium())
-    browser.open()
-    page = browser.page("https://www.example.com")
+    session = Sync(Chromium()).session()
+    page = session.page("https://www.example.com")
     page.close()
-    browser.close()
+    session.close()
 
 
 def test_scroll() -> None:
@@ -80,17 +78,16 @@ def test_scroll() -> None:
     server = Daemon(
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server.start()
     url = f"https://localhost:{server.port()}/warehouses/rent/"
-    page = browser.page(url)
+    page = session.page(url)
     response = page.open()
     done = page.scroll(RandomWait(0, 0))
     assert response.status() == success_ok
     assert done
     page.close()
-    browser.close()
+    session.close()
     server.stop()
 
 
@@ -101,18 +98,17 @@ def test_logged() -> None:
         )
     )
     console = FakeConsole()
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server.start()
     port = server.port()
     url = (
         f"https://localhost:{port}/property/warehouse-for-rent-with-kitchen"
         f"-and-garden-250m2-id-2743779110/"
     )
-    page = Logged(browser.page(url), console=console)
+    page = Logged(session.page(url), console=console)
     page.open()
     page.close()
-    browser.close()
+    session.close()
     server.stop()
     assert re.search(
         r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Opening "
@@ -137,11 +133,10 @@ def test_retried() -> None:
             )
         )
     )
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = Retried(browser.page(url))
+    page = Retried(session.page(url))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -149,7 +144,7 @@ def test_retried() -> None:
         == f"<html><head></head><body>{msg}</body></html>"
     )
     page.close()
-    browser.close()
+    session.close()
     server.stop()
 
 
@@ -165,11 +160,10 @@ def test_retried_logged() -> None:
             )
         )
     )
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = Retried(Logged(browser.page(url), console=FakeConsole()))
+    page = Retried(Logged(session.page(url), console=FakeConsole()))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -177,7 +171,7 @@ def test_retried_logged() -> None:
         == f"<html><head></head><body>{msg}</body></html>"
     )
     page.close()
-    browser.close()
+    session.close()
     server.stop()
 
 
@@ -186,13 +180,12 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Sync(Chromium())
-    browser.open()
-    page = Logged(browser.page("https://www.example.com"), hours, console)
+    session = Sync(Chromium()).session()
+    page = Logged(session.page("https://www.example.com"), hours, console)
     before = datetime.now(zone).strftime("%H")
     page.close()
     after = datetime.now(zone).strftime("%H")
-    browser.close()
+    session.close()
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Logged page ignored the {hours} hours timezone offset"
     )
@@ -211,15 +204,14 @@ def test_retried_recovers_without_waiting() -> None:
         )
     )
     server.start()
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     page = Retried(
-        browser.page(f"https://localhost:{server.port()}/"),
+        session.page(f"https://localhost:{server.port()}/"),
         RandomWait(0, 0),
         5,
     )
     status = page.open().status()
-    browser.close()
+    session.close()
     server.stop()
     assert status == success_ok, "Retried page did not recover without waiting"
 

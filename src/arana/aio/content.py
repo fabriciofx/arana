@@ -5,9 +5,9 @@ from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
-from arana.aio.navigator import Navigator
 from arana.aio.response import Response
 from arana.aio.rndm import RandomWait
+from arana.aio.session import Session
 from arana.console import Console, StdConsole
 
 
@@ -89,7 +89,7 @@ class Retried(Content):
 
     +-------------------------------------------------------------+
     | When refining fails, opens a fresh page of the url in a     |
-    | browser after a random wait and refines it again, up to a   |
+    | session after a random wait and refines it again, up to a   |
     | maximum of retries, answering empty data if it never works. |
     +-------------------------------------------------------------+
     """
@@ -97,12 +97,12 @@ class Retried(Content):
     def __init__(
         self,
         content: Content,
-        browser: Navigator,
+        session: Session,
         random_wait: RandomWait = RandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:
         self.__origin = content
-        self.__browser = browser
+        self.__session = session
         self.__random_wait = random_wait
         self.__max_retries = max_retries
 
@@ -123,7 +123,7 @@ class Retried(Content):
     async def __attempt(self) -> dict[str, Any]:
         success_ok = 200
         with suppress(Exception):
-            page = await self.__browser.page(self.__origin.url())
+            page = await self.__session.page(self.__origin.url())
             try:
                 response = await page.open()
                 if response.status() == success_ok:

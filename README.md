@@ -40,13 +40,12 @@ To access a web page using the Chromium browser:
 from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
 
-browser = Sync(Chromium())
-browser.open()
-page = browser.page("https://example.com")
+session = Sync(Chromium()).session()
+page = session.page("https://example.com")
 response = page.open()
 html = response.html().content()
 page.close()
-browser.close()
+session.close()
 ```
 
 To use Firefox or WebKit instead, replace the `Chromium` engine with `Firefox`
@@ -62,13 +61,12 @@ import arana.sync.page
 from arana.sync.engine import Chromium
 from arana.sync.navigator import Headed, Instrumented, Sync
 
-browser = Instrumented(Headed(Sync(Chromium())))
-browser.open()
-page = arana.sync.page.Retried(browser.page("https://example.com"))
+session = Instrumented(Headed(Sync(Chromium()))).session()
+page = arana.sync.page.Retried(session.page("https://example.com"))
 response = page.open()
 print(response.status())
 page.close()
-browser.close()
+session.close()
 ```
 
 ### Async
@@ -89,18 +87,17 @@ from arana.aio.engine import Chromium
 
 
 async def main() -> None:
-    browser = Async(Chromium())
-    await browser.open()
+    session = await Async(Chromium()).session()
     pages = await asyncio.gather(
-        browser.page("https://example.com"),
-        browser.page("https://example.org"),
+        session.page("https://example.com"),
+        session.page("https://example.org"),
     )
     responses = await asyncio.gather(
         *(arana.aio.page.Retried(page).open() for page in pages)
     )
     for response in responses:
         print(response.url(), response.status())
-    await browser.close()
+    await session.close()
 
 
 asyncio.run(main())
@@ -120,14 +117,13 @@ shared by both packages.
 
 #### `Navigator`
 
-Interface of a web browser.
+Interface of a web browser ready to be launched. Asking it for a session
+launches the browser and returns a `Session`, from which pages are created.
 
-| Method                   | Description                                     |
-|--------------------------|-------------------------------------------------|
-| `open(*, headless=True)` | Launch the browser, windowless if `headless`    |
-| `close()`                | Close every page created and the browser itself |
-| `name()`                 | The browser name                                |
-| `page(url)`              | A new `Page` for `url`, not opened yet          |
+| Method                      | Description                                  |
+|-----------------------------|----------------------------------------------|
+| `session(*, headless=True)` | Launch the browser, windowless if `headless` |
+| `name()`                    | The browser name                             |
 
 #### `Sync`
 
@@ -141,15 +137,15 @@ Browser driven by Playwright, running on the given engine.
 from arana.sync.navigator import Sync
 from arana.sync.engine import Firefox
 
-browser = Sync(Firefox())
-browser.open(headless=False)
-print(browser.name())
-browser.close()
+navigator = Sync(Firefox())
+print(navigator.name())
+session = navigator.session(headless=False)
+session.close()
 ```
 
 #### `Headed`
 
-Decorator that always opens the browser with a visible window, ignoring the
+Decorator that always launches the browser with a visible window, ignoring the
 `headless` argument. Useful to watch what a scraper is doing.
 
 | Parameter | Type        | Description         |
@@ -160,16 +156,15 @@ Decorator that always opens the browser with a visible window, ignoring the
 from arana.sync.navigator import Headed, Sync
 from arana.sync.engine import Chromium
 
-browser = Headed(Sync(Chromium()))
-browser.open()
-browser.close()
+session = Headed(Sync(Chromium())).session()
+session.close()
 ```
 
 #### `Instrumented`
 
-Decorator that logs, with a timestamp, when the browser opens, closes and
-creates a page. The pages it creates are wrapped in
-`arana.sync.page.Logged` with the same `hours` and `console`.
+Decorator that logs, with a timestamp, when the browser launches. The session
+it returns is wrapped in `arana.sync.session.Traced`, with the same `hours` and
+`console`, so page creation and closing are logged too.
 
 | Parameter | Type        | Default        | Description                  |
 |-----------|-------------|----------------|------------------------------|
@@ -181,9 +176,8 @@ creates a page. The pages it creates are wrapped in
 from arana.sync.engine import Chromium
 from arana.sync.navigator import Instrumented, Sync
 
-browser = Instrumented(Sync(Chromium()), hours=1)
-browser.open()
-browser.close()
+session = Instrumented(Sync(Chromium()), hours=1).session()
+session.close()
 ```
 
 Output (in `stderr`):
@@ -192,6 +186,40 @@ Output (in `stderr`):
 [14:02:11.481920] Opening browser Chromium... done.
 [14:02:11.912385] Closing browser Chromium... done.
 ```
+
+### `arana.sync.session`
+
+#### `Session`
+
+Interface of an opened browser, returned by `Navigator.session()`.
+
+| Method      | Description                                   |
+|-------------|-----------------------------------------------|
+| `page(url)` | A new `Page` for `url`, not opened yet        |
+| `close()`   | Close the browser, with every page it created |
+
+#### `PwSession`
+
+Session over a browser launched by Playwright. Usually it is created by
+`Navigator.session()` rather than directly.
+
+| Parameter    | Type                             | Description        |
+|--------------|----------------------------------|--------------------|
+| `playwright` | `playwright.sync_api.Playwright` | Its Playwright     |
+| `browser`    | `playwright.sync_api.Browser`    | A launched browser |
+
+#### `Traced`
+
+Decorator that logs, with a timestamp, when a page is created and when the
+session closes. The pages it creates are wrapped in `arana.sync.page.Logged`
+with the same `hours` and `console`. `Instrumented` wraps its sessions in it.
+
+| Parameter | Type      | Default        | Description                  |
+|-----------|-----------|----------------|------------------------------|
+| `session` | `Session` |                | The session to wrap          |
+| `name`    | `str`     |                | The browser name to log      |
+| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
+| `console` | `Console` | `StdConsole()` | Where messages go            |
 
 ### `arana.sync.engine`
 
@@ -229,7 +257,7 @@ Interface of a web page.
 Page driven by Playwright. Each page has its own browser context with a random
 fingerprint (browser, operating system, user agent, etc.), generated by
 [BrowserForge](https://github.com/daijro/browserforge). Usually it is created
-by `Navigator.page()` rather than directly.
+by `Session.page()` rather than directly.
 
 | Parameter | Type                          | Description          |
 |-----------|-------------------------------|----------------------|
@@ -241,13 +269,12 @@ from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
 from arana.sync.rndm import RandomWait
 
-browser = Sync(Chromium())
-browser.open()
-page = browser.page("https://example.com")
+session = Sync(Chromium()).session()
+page = session.page("https://example.com")
 page.open()
 page.scroll(RandomWait(1, 2))
 page.close()
-browser.close()
+session.close()
 ```
 
 #### `arana.sync.page.Logged`
@@ -266,12 +293,11 @@ import arana.sync.page
 from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
 
-browser = Sync(Chromium())
-browser.open()
-page = arana.sync.page.Logged(browser.page("https://example.com"), hours=0)
+session = Sync(Chromium()).session()
+page = arana.sync.page.Logged(session.page("https://example.com"), hours=0)
 page.open()
 page.close()
-browser.close()
+session.close()
 ```
 
 #### `arana.sync.page.Retried`
@@ -292,14 +318,13 @@ from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
 from arana.sync.rndm import RandomWait
 
-browser = Sync(Chromium())
-browser.open()
+session = Sync(Chromium()).session()
 page = arana.sync.page.Retried(
-    browser.page("https://example.com"), RandomWait(5, 15), 3
+    session.page("https://example.com"), RandomWait(5, 15), 3
 )
 response = page.open()
 page.close()
-browser.close()
+session.close()
 ```
 
 ### `arana.sync.response`
@@ -374,14 +399,13 @@ created by `Page.open()`.
 from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
 
-browser = Sync(Chromium())
-browser.open()
-page = browser.page("https://example.com")
+session = Sync(Chromium()).session()
+page = session.page("https://example.com")
 html = page.open().html()
 print(html.element("h1").text())
 print(html.evaluate("document.title"))
 page.close()
-browser.close()
+session.close()
 ```
 
 #### `PlainHtml`
@@ -476,13 +500,12 @@ from arana.sync.engine import Chromium
 from arana.sync.content import ContentText
 
 url = "https://example.com"
-browser = Sync(Chromium())
-browser.open()
-page = browser.page(url)
+session = Sync(Chromium()).session()
+page = session.page(url)
 data = ContentText(url).refine(page.open())
 print(data["text"])
 page.close()
-browser.close()
+session.close()
 ```
 
 #### `arana.sync.content.Logged`
@@ -512,7 +535,7 @@ retries run out, it returns an empty dictionary.
 | Parameter     | Type         | Default            | Description     |
 |---------------|--------------|--------------------|-----------------|
 | `content`     | `Content`    |                    | Content to wrap |
-| `browser`     | `Navigator`  |                    | Reopens pages   |
+| `session`     | `Session`    |                    | Reopens pages   |
 | `random_wait` | `RandomWait` | `RandomWait(2, 3)` | Wait per retry  |
 | `max_retries` | `int`        | `10`               | Maximum retries |
 
@@ -522,7 +545,7 @@ from arana.sync.content import ContentText
 from arana.sync.rndm import RandomWait
 
 content = arana.sync.content.Retried(
-    ContentText("https://example.com"), browser, RandomWait(1, 5), 5
+    ContentText("https://example.com"), session, RandomWait(1, 5), 5
 )
 data = content.refine(response)
 ```
@@ -557,9 +580,8 @@ from arana.sync.engine import Chromium
 from arana.sync.navigator import Instrumented, Sync
 
 console = FakeConsole()
-browser = Instrumented(Sync(Chromium()), console=console)
-browser.open()
-browser.close()
+session = Instrumented(Sync(Chromium()), console=console).session()
+session.close()
 print(console.stderr())
 ```
 
@@ -674,7 +696,9 @@ and must be awaited; the others stay plain methods, as in Playwright's async
 API.
 
 - `arana.aio.navigator`: `Navigator`, implemented by `Async`, `Headed` and
-  `Instrumented`; awaits `open`, `close` and `page`
+  `Instrumented`; awaits `session`
+- `arana.aio.session`: `Session`, implemented by `PwSession` and `Traced`;
+  awaits `page` and `close`
 - `arana.aio.engine`: `Engine`, implemented by `Chromium`, `Firefox` and
   `Webkit`; awaits `browser`
 - `arana.aio.page`: `Page`, implemented by `PwPage`, `Logged` and `Retried`;
@@ -694,8 +718,8 @@ API.
 #### `arana.aio.page.FingerprintedPages`
 
 Creates every new page in its own browser context, disguised by a fresh random
-fingerprint and trusting any HTTPS certificate. `arana.aio.navigator.Async`
-uses it to build its pages, which is why `Navigator.page(url)` must be awaited.
+fingerprint and trusting any HTTPS certificate. `arana.aio.session.PwSession`
+uses it to build its pages, which is why `Session.page(url)` must be awaited.
 
 | Parameter | Type                           | Description                   |
 |-----------|--------------------------------|-------------------------------|

@@ -8,24 +8,25 @@ from playwright.sync_api import sync_playwright
 
 from arana.console import Console, StdConsole
 from arana.sync.engine import Engine
-from arana.sync.page import Logged, Page, PwPage
+from arana.sync.session import PwSession, Session, Traced
 
 
 class Navigator(ABC):
-    @abstractmethod
-    def open(self, *, headless: bool = True) -> None:
-        pass
+    """Web browser ready to be launched.
+
+    +--------------------------------------------------------------+
+    | A browser that is not running yet: asking it for a session   |
+    | launches the browser through the synchronous Playwright API, |
+    | and the session hands out pages.                             |
+    +--------------------------------------------------------------+
+    """
 
     @abstractmethod
-    def close(self) -> None:
+    def session(self, *, headless: bool = True) -> Session:
         pass
 
     @abstractmethod
     def name(self) -> str:
-        pass
-
-    @abstractmethod
-    def page(self, url: str) -> Page:
         pass
 
 
@@ -33,39 +34,37 @@ class Navigator(ABC):
 class Sync(Navigator):
     """Browser driven by the synchronous Playwright API.
 
-    +-----------------------------------------------------------+
-    | A browser of a given engine, launched by Playwright, that |
-    | owns every page it creates and closes them with itself.   |
-    +-----------------------------------------------------------+
+    +----------------------------------------------------------+
+    | A browser of a given engine, launched by Playwright each |
+    | time it is opened, in a new session of its own.          |
+    +----------------------------------------------------------+
     """
 
     def __init__(self, engine: Engine) -> None:
         self.__engine = engine
-        self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
 
-    def open(self, *, headless: bool = True) -> None:
-        self.__browser = self.__engine.browser(
-            self.__playwright, headless=headless
+    def session(self, *, headless: bool = True) -> Session:
+        playwright = sync_playwright().start()
+        return PwSession(
+            playwright,
+            self.__engine.browser(playwright, headless=headless),
         )
-
-    def close(self) -> None:
-        for page in self.__pages:
-            page.close()
-        self.__browser.close()
-        self.__playwright.stop()
 
     def name(self) -> str:
         return self.__engine.name()
 
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__browser, url)
-        self.__pages.append(page)
-        return page
-
 
 @final
 class Instrumented(Navigator):
+    """Browser that reports what it does.
+
+    +--------------------------------------------------------+
+    | Writes a timestamped line, in a given timezone, to a   |
+    | console when the browser it wraps opens, and hands out |
+    | sessions that report their own actions as well.        |
+    +--------------------------------------------------------+
+    """
+
     def __init__(
         self,
         browser: Navigator,
@@ -76,45 +75,38 @@ class Instrumented(Navigator):
         self.__hours = hours
         self.__console = console
 
-    def open(self, *, headless: bool = True) -> None:
+    def session(self, *, headless: bool = True) -> Session:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Opening browser {self.name()}... ")
-        self.__origin.open(headless=headless)
+        session = Traced(
+            self.__origin.session(headless=headless),
+            self.name(),
+            self.__hours,
+            self.__console,
+        )
         self.__console.logln("done.")
-
-    def close(self) -> None:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
-        self.__console.log(f"[{timestamp}] Closing browser {self.name()}... ")
-        self.__origin.close()
-        self.__console.logln("done.")
+        return session
 
     def name(self) -> str:
         return self.__origin.name()
-
-    def page(self, url: str) -> Page:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
-        self.__console.log(f"[{timestamp}] Creating a new page... ")
-        page = Logged(self.__origin.page(url), self.__hours, self.__console)
-        self.__console.logln("done.")
-        return page
 
 
 @final
 class Headed(Navigator):
+    """Browser with a visible window.
+
+    +----------------------------------------------------------+
+    | Always opens the browser it wraps with its window shown, |
+    | whatever headless mode is asked for.                     |
+    +----------------------------------------------------------+
+    """
+
     def __init__(self, browser: Navigator) -> None:
         self.__origin = browser
 
-    def open(self, *, headless: bool = True) -> None:
-        self.__origin.open(headless=False)
-
-    def close(self) -> None:
-        self.__origin.close()
+    def session(self, *, headless: bool = True) -> Session:
+        return self.__origin.session(headless=False)
 
     def name(self) -> str:
         return self.__origin.name()
-
-    def page(self, url: str) -> Page:
-        return self.__origin.page(url)

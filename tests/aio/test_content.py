@@ -16,10 +16,11 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 from arana.aio.content import Content, ContentText, Logged, Retried
 from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
-from arana.aio.navigator import Async, Navigator
+from arana.aio.navigator import Async
 from arana.aio.page import Page
 from arana.aio.response import NotFoundResponse, PwResponse, Response
 from arana.aio.rndm import RandomWait
+from arana.aio.session import Session
 from arana.console import FakeConsole
 
 
@@ -79,8 +80,8 @@ class TrackedPage(Page):
 
 
 @final
-class TrackedNavigator(Navigator):
-    """Browser that tracks the pages it creates.
+class TrackedSession(Session):
+    """Session that tracks the pages it creates.
 
     +----------------------------------------------------------+
     | Hands out pages that report their closing, writing each  |
@@ -93,18 +94,12 @@ class TrackedNavigator(Navigator):
         self.__created = created
         self.__closed = closed
 
-    async def open(self, *, headless: bool = True) -> None:
-        pass
-
-    async def close(self) -> None:
-        pass
-
-    def name(self) -> str:
-        return "Tracked"
-
     async def page(self, url: str) -> Page:
         self.__created.append(url)
         return TrackedPage(url, self.__closed)
+
+    async def close(self) -> None:
+        pass
 
 
 @final
@@ -133,12 +128,11 @@ async def test_async_refine_reads_body_text() -> None:
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(url)
+        session = await Async(Chromium()).session()
+        page = await session.page(url)
         result = await ContentText(url).refine(await page.open())
-        await browser.close()
+        await session.close()
     server.stop()
     assert result["text"] == text, "ContentText did not read the body text"
 
@@ -151,15 +145,14 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(url)
+        session = await Async(Chromium()).session()
+        page = await session.page(url)
         response = await page.open()
         before = datetime.now(zone).strftime("%H")
         await Logged(ContentText(url), hours, console).refine(response)
         after = datetime.now(zone).strftime("%H")
-        await browser.close()
+        await session.close()
     server.stop()
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Logged content ignored the {hours} hours timezone offset"
@@ -171,13 +164,12 @@ async def test_async_retried_refines_again_from_a_new_page() -> None:
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
+        session = await Async(Chromium()).session()
         result = await Retried(
-            ContentText(url), browser, RandomWait(0, 0), 3
+            ContentText(url), session, RandomWait(0, 0), 3
         ).refine(NotFoundResponse(url))
-        await browser.close()
+        await session.close()
     server.stop()
     assert result["text"] == text, (
         "Retried content did not refine again from a fresh page"
@@ -198,13 +190,12 @@ async def test_async_retried_refines_again_after_unavailable_answers() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
+        session = await Async(Chromium()).session()
         result = await Retried(
-            ContentText(url), browser, RandomWait(0, 0), 5
+            ContentText(url), session, RandomWait(0, 0), 5
         ).refine(NotFoundResponse(url))
-        await browser.close()
+        await session.close()
     server.stop()
     assert result.get("text") == text, (
         "Retried content gave up after an unavailable answer"
@@ -223,13 +214,12 @@ async def test_async_retried_gives_up_when_retries_run_out() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Async(Chromium())
     async with asyncio.timeout(60):
-        await browser.open()
+        session = await Async(Chromium()).session()
         result = await Retried(
-            ContentText(url), browser, RandomWait(0, 0), retries
+            ContentText(url), session, RandomWait(0, 0), retries
         ).refine(NotFoundResponse(url))
-        await browser.close()
+        await session.close()
     server.stop()
     assert result == {}, (
         f"Retried content kept refining after its {retries} retries"
@@ -242,7 +232,7 @@ async def test_async_retried_closes_every_page_it_opens() -> None:
     closed: list[str] = []
     await Retried(
         BrokenContent(url),
-        TrackedNavigator(created, closed),
+        TrackedSession(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))

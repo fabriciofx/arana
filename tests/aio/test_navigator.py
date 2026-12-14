@@ -13,14 +13,14 @@ from arana.aio.navigator import Async, Instrumented, Navigator
 from arana.console import FakeConsole
 
 
-async def status(browser: Navigator) -> int:
+async def status(navigator: Navigator) -> int:
     server = Daemon(FakeHttpsServer(ContentGet("Hello, Spider!")))
     server.start()
     async with asyncio.timeout(60):
-        await browser.open()
-        page = await browser.page(f"https://localhost:{server.port()}")
+        session = await navigator.session()
+        page = await session.page(f"https://localhost:{server.port()}")
         response = await page.open()
-        await browser.close()
+        await session.close()
     server.stop()
     return response.status()
 
@@ -48,10 +48,11 @@ async def test_async_webkit_opens_page() -> None:
 
 async def test_async_logged_logs_open_and_close() -> None:
     console = FakeConsole()
-    browser = Instrumented(Async(Chromium()), console=console)
     async with asyncio.timeout(60):
-        await browser.open()
-        await browser.close()
+        session = await Instrumented(
+            Async(Chromium()), console=console
+        ).session()
+        await session.close()
     assert re.search(
         r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Opening browser Chromium... "
         r"done.\n"
@@ -66,11 +67,12 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Instrumented(Async(Chromium()), hours, console)
     before = datetime.now(zone).strftime("%H")
     async with asyncio.timeout(60):
-        await browser.open()
-        await browser.close()
+        session = await Instrumented(
+            Async(Chromium()), hours, console
+        ).session()
+        await session.close()
     after = datetime.now(zone).strftime("%H")
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Instrumented navigator ignored the {hours} hours timezone offset"

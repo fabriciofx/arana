@@ -6,9 +6,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
 from arana.console import Console, StdConsole
-from arana.sync.navigator import Navigator
 from arana.sync.response import Response
 from arana.sync.rndm import RandomWait
+from arana.sync.session import Session
 
 
 class Content(ABC):
@@ -64,12 +64,12 @@ class Retried(Content):
     def __init__(
         self,
         content: Content,
-        browser: Navigator,
+        session: Session,
         random_wait: RandomWait = RandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:
         self.__origin = content
-        self.__browser = browser
+        self.__session = session
         self.__random_wait = random_wait
         self.__max_retries = max_retries
 
@@ -90,7 +90,7 @@ class Retried(Content):
     def __attempt(self) -> dict[str, Any]:
         success_ok = 200
         with suppress(Exception):
-            page = self.__browser.page(self.__origin.url())
+            page = self.__session.page(self.__origin.url())
             try:
                 response = page.open()
                 if response.status() == success_ok:

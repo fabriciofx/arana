@@ -16,10 +16,11 @@ from arana.console import FakeConsole
 from arana.sync.content import Content, ContentText, Logged, Retried
 from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
-from arana.sync.navigator import Navigator, Sync
+from arana.sync.navigator import Sync
 from arana.sync.page import Page
 from arana.sync.response import NotFoundResponse, PwResponse, Response
 from arana.sync.rndm import RandomWait
+from arana.sync.session import Session
 
 
 @final
@@ -78,8 +79,8 @@ class TrackedPage(Page):
 
 
 @final
-class TrackedNavigator(Navigator):
-    """Browser that tracks the pages it creates.
+class TrackedSession(Session):
+    """Session that tracks the pages it creates.
 
     +----------------------------------------------------------+
     | Hands out pages that report their closing, writing each  |
@@ -92,18 +93,12 @@ class TrackedNavigator(Navigator):
         self.__created = created
         self.__closed = closed
 
-    def open(self, *, headless: bool = True) -> None:
-        pass
-
-    def close(self) -> None:
-        pass
-
-    def name(self) -> str:
-        return "Tracked"
-
     def page(self, url: str) -> Page:
         self.__created.append(url)
         return TrackedPage(url, self.__closed)
+
+    def close(self) -> None:
+        pass
 
 
 @final
@@ -130,19 +125,18 @@ class BrokenContent(Content):
 def test_refine() -> None:
     success_ok = 200
     text = "It works!"
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
-    page = browser.page(url)
+    page = session.page(url)
     response = page.open()
     result = ContentText(url).refine(response)
     assert response.status() == success_ok
     assert result["text"] == text
     page.close()
     server.stop()
-    browser.close()
+    session.close()
 
 
 def test_logs_timestamp_in_custom_timezone() -> None:
@@ -150,19 +144,18 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
-    page = browser.page(url)
+    page = session.page(url)
     response = page.open()
     before = datetime.now(zone).strftime("%H")
     Logged(ContentText(url), hours, console).refine(response)
     after = datetime.now(zone).strftime("%H")
     page.close()
     server.stop()
-    browser.close()
+    session.close()
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Logged content ignored the {hours} hours timezone offset"
     )
@@ -182,12 +175,11 @@ def test_retried_refines_again_after_unavailable_answers() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Sync(Chromium())
-    browser.open()
-    result = Retried(ContentText(url), browser, RandomWait(0, 0), 5).refine(
+    session = Sync(Chromium()).session()
+    result = Retried(ContentText(url), session, RandomWait(0, 0), 5).refine(
         NotFoundResponse(url)
     )
-    browser.close()
+    session.close()
     server.stop()
     assert result.get("text") == text, (
         "Retried content gave up after an unavailable answer"
@@ -206,12 +198,11 @@ def test_retried_gives_up_when_retries_run_out() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Sync(Chromium())
-    browser.open()
+    session = Sync(Chromium()).session()
     result = Retried(
-        ContentText(url), browser, RandomWait(0, 0), retries
+        ContentText(url), session, RandomWait(0, 0), retries
     ).refine(NotFoundResponse(url))
-    browser.close()
+    session.close()
     server.stop()
     assert result == {}, (
         f"Retried content kept refining after its {retries} retries"
@@ -224,7 +215,7 @@ def test_retried_closes_every_page_it_opens() -> None:
     closed: list[str] = []
     Retried(
         BrokenContent(url),
-        TrackedNavigator(created, closed),
+        TrackedSession(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))
