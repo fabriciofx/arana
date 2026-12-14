@@ -3,9 +3,7 @@
 import asyncio
 import itertools
 import random
-import re
 import threading
-from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from typing import Any, final
 
@@ -22,6 +20,7 @@ from arana.aio.response import NotFoundResponse, PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.aio.session import Session
 from arana.console import FakeConsole
+from arana.timestamp import FakeTimestamp
 
 
 @final
@@ -137,10 +136,11 @@ async def test_async_content_text_reads_body_text() -> None:
     assert result["text"] == text, "ContentText did not read the body text"
 
 
-async def test_async_logged_content_uses_custom_timezone() -> None:
-    default = -3
-    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
-    zone = timezone(timedelta(hours=hours))
+async def test_async_logged_content_writes_the_given_timestamp() -> None:
+    stamp = (
+        f"{random.randint(0, 23):02}:{random.randint(0, 59):02}:"
+        f"{random.randint(0, 59):02}.{random.randint(0, 999999):06}"
+    )
     console = FakeConsole()
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
@@ -149,13 +149,13 @@ async def test_async_logged_content_uses_custom_timezone() -> None:
         session = await Async(Chromium()).session()
         page = await session.page(url)
         response = await page.open()
-        before = datetime.now(zone).strftime("%H")
-        await Logged(ContentText(url), hours, console).refine(response)
-        after = datetime.now(zone).strftime("%H")
+        await Logged(ContentText(url), FakeTimestamp(stamp), console).refine(
+            response
+        )
         await session.close()
     server.stop()
-    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Logged content ignored the {hours} hours timezone offset"
+    assert console.stderr().startswith(f"[{stamp}] "), (
+        "Logged content did not write the timestamp it was given"
     )
 
 

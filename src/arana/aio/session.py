@@ -8,7 +8,7 @@ from playwright.async_api import Browser, Playwright
 from arana.aio.page import Logged, Page
 from arana.aio.pages import FingerprintedPages
 from arana.console import Console, StdConsole
-from arana.timestamp import ZonedTimestamp
+from arana.timestamp import Timestamp, ZonedTimestamp
 
 
 class Session(ABC):
@@ -59,7 +59,7 @@ class Traced(Session):
     """Session that reports what it does.
 
     +---------------------------------------------------------+
-    | Writes a timestamped line, in a given timezone, to a    |
+    | Writes a line, starting with a given timestamp, to a    |
     | console around each action of the session it wraps, and |
     | hands out pages that report their own actions as well.  |
     +---------------------------------------------------------+
@@ -69,25 +69,25 @@ class Traced(Session):
         self,
         session: Session,
         name: str,
-        hours: int = -3,
+        timestamp: Timestamp = ZonedTimestamp(-3),
         console: Console = StdConsole(),
     ) -> None:
         self.__origin = session
         self.__name = name
-        self.__hours = hours
+        self.__timestamp = timestamp
         self.__console = console
 
     async def page(self, url: str) -> Page:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Creating a new page... ")
         page = Logged(
-            await self.__origin.page(url), self.__hours, self.__console
+            await self.__origin.page(url), self.__timestamp, self.__console
         )
         self.__console.logln("done.")
         return page
 
     async def close(self) -> None:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Closing browser {self.__name}... ")
         await self.__origin.close()
         self.__console.logln("done.")

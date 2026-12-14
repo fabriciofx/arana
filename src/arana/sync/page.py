@@ -14,7 +14,7 @@ from arana.rndm import RandomInt
 from arana.sync.html import PwHtml
 from arana.sync.response import NotFoundResponse, PwResponse, Response
 from arana.sync.rndm import RandomWait
-from arana.timestamp import ZonedTimestamp
+from arana.timestamp import Timestamp, ZonedTimestamp
 
 
 class Page(ABC):
@@ -119,7 +119,7 @@ class Logged(Page):
     """Page that reports what it does.
 
     +------------------------------------------------------------+
-    | Writes a timestamped line, in a given timezone, to a       |
+    | Writes a line, starting with a given timestamp, to a       |
     | console before and after each action of the page it wraps. |
     +------------------------------------------------------------+
     """
@@ -127,43 +127,43 @@ class Logged(Page):
     def __init__(
         self,
         page: Page,
-        hours: int = -3,
+        timestamp: Timestamp = ZonedTimestamp(-3),
         console: Console = StdConsole(),
     ) -> None:
         self.__origin = page
-        self.__hours = hours
+        self.__timestamp = timestamp
         self.__console = console
 
     def url(self) -> str:
         return self.__origin.url()
 
     def open(self) -> Response:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Opening '{self.url()}'... ")
         response = self.__origin.open()
         self.__console.logln("done.")
         return response
 
     def pause(self) -> None:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.logln(f"[{timestamp}] Page paused!")
         self.__origin.pause()
 
     def close(self) -> None:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Closing '{self.url()}'... ")
         self.__origin.close()
         self.__console.logln("done.")
 
     def reload(self) -> Response | None:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Reloading '{self.url()}'... ")
         response = self.__origin.reload()
         self.__console.logln("done.")
         return response
 
     def scroll(self, random_wait: RandomWait) -> bool:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Scrolling '{self.url()}'... ")
         state = self.__origin.scroll(random_wait)
         self.__console.logln("done.")

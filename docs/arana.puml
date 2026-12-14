@@ -118,6 +118,7 @@ class FileConfig
 class FakeConfig
 
 class ZonedTimestamp
+class FakeTimestamp
 
 class StdConsole
 class FakeConsole
@@ -180,10 +181,11 @@ Console <-- LoggedPage
 Console <-- LoggedContent
 
 Timestamp <|.. ZonedTimestamp
-ZonedTimestamp <.. Instrumented
-ZonedTimestamp <.. Traced
-ZonedTimestamp <.. LoggedPage
-ZonedTimestamp <.. LoggedContent
+Timestamp <|.. FakeTimestamp
+Timestamp <-- Instrumented
+Timestamp <-- Traced
+Timestamp <-- LoggedPage
+Timestamp <-- LoggedContent
 
 Engine <-- Sync
 

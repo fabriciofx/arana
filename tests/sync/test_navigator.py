@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 import random
 import re
-from datetime import datetime, timedelta, timezone
 
 from fake_https_server.request import ContentGet
 from fake_https_server.server import Daemon, FakeHttpsServer
@@ -10,6 +9,7 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 from arana.console import FakeConsole
 from arana.sync.engine import Chromium, Firefox, Webkit
 from arana.sync.navigator import Instrumented, Navigator, Sync
+from arana.timestamp import FakeTimestamp
 
 
 def status(navigator: Navigator) -> int:
@@ -57,15 +57,16 @@ def test_instrumented_logs_opening_and_closing_the_browser() -> None:
     )
 
 
-def test_instrumented_uses_custom_timezone() -> None:
-    default = -3
-    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
-    zone = timezone(timedelta(hours=hours))
+def test_instrumented_writes_the_given_timestamp() -> None:
+    stamp = (
+        f"{random.randint(0, 23):02}:{random.randint(0, 59):02}:"
+        f"{random.randint(0, 59):02}.{random.randint(0, 999999):06}"
+    )
     console = FakeConsole()
-    before = datetime.now(zone).strftime("%H")
-    session = Instrumented(Sync(Chromium()), hours, console).session()
+    session = Instrumented(
+        Sync(Chromium()), FakeTimestamp(stamp), console
+    ).session()
     session.close()
-    after = datetime.now(zone).strftime("%H")
-    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Instrumented navigator ignored the {hours} hours timezone offset"
+    assert console.stderr().startswith(f"[{stamp}] "), (
+        "Instrumented navigator did not write the timestamp it was given"
     )

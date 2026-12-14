@@ -163,20 +163,21 @@ session.close()
 #### `Instrumented`
 
 Decorator that logs, with a timestamp, when the browser launches. The session
-it returns is wrapped in `arana.sync.session.Traced`, with the same `hours` and
-`console`, so page creation and closing are logged too.
+it returns is wrapped in `arana.sync.session.Traced`, with the same `timestamp`
+and `console`, so page creation and closing are logged too.
 
-| Parameter | Type        | Default        | Description                  |
-|-----------|-------------|----------------|------------------------------|
-| `browser` | `Navigator` |                | The browser to wrap          |
-| `hours`   | `int`       | `-3`           | UTC offset of the timestamps |
-| `console` | `Console`   | `StdConsole()` | Where messages go            |
+| Parameter   | Type        | Default              | Description         |
+|-------------|-------------|----------------------|---------------------|
+| `browser`   | `Navigator` |                      | The browser to wrap |
+| `timestamp` | `Timestamp` | `ZonedTimestamp(-3)` | Start of each line  |
+| `console`   | `Console`   | `StdConsole()`       | Where messages go   |
 
 ```python
 from arana.sync.engine import Chromium
 from arana.sync.navigator import Instrumented, Sync
+from arana.timestamp import ZonedTimestamp
 
-session = Instrumented(Sync(Chromium()), hours=1).session()
+session = Instrumented(Sync(Chromium()), ZonedTimestamp(1)).session()
 session.close()
 ```
 
@@ -212,14 +213,15 @@ Session over a browser launched by Playwright. Usually it is created by
 
 Decorator that logs, with a timestamp, when a page is created and when the
 session closes. The pages it creates are wrapped in `arana.sync.page.Logged`
-with the same `hours` and `console`. `Instrumented` wraps its sessions in it.
+with the same `timestamp` and `console`. `Instrumented` wraps its sessions in
+it.
 
-| Parameter | Type      | Default        | Description                  |
-|-----------|-----------|----------------|------------------------------|
-| `session` | `Session` |                | The session to wrap          |
-| `name`    | `str`     |                | The browser name to log      |
-| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
-| `console` | `Console` | `StdConsole()` | Where messages go            |
+| Parameter   | Type        | Default              | Description             |
+|-------------|-------------|----------------------|-------------------------|
+| `session`   | `Session`   |                      | The session to wrap     |
+| `name`      | `str`       |                      | The browser name to log |
+| `timestamp` | `Timestamp` | `ZonedTimestamp(-3)` | Start of each line      |
+| `console`   | `Console`   | `StdConsole()`       | Where messages go       |
 
 ### `arana.sync.engine`
 
@@ -283,19 +285,22 @@ session.close()
 Decorator that logs, with a timestamp, when the page opens, reloads, scrolls,
 pauses and closes.
 
-| Parameter | Type      | Default        | Description                  |
-|-----------|-----------|----------------|------------------------------|
-| `page`    | `Page`    |                | The page to wrap             |
-| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
-| `console` | `Console` | `StdConsole()` | Where messages go            |
+| Parameter   | Type        | Default              | Description        |
+|-------------|-------------|----------------------|--------------------|
+| `page`      | `Page`      |                      | The page to wrap   |
+| `timestamp` | `Timestamp` | `ZonedTimestamp(-3)` | Start of each line |
+| `console`   | `Console`   | `StdConsole()`       | Where messages go  |
 
 ```python
 import arana.sync.page
-from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
+from arana.sync.navigator import Sync
+from arana.timestamp import ZonedTimestamp
 
 session = Sync(Chromium()).session()
-page = arana.sync.page.Logged(session.page("https://example.com"), hours=0)
+page = arana.sync.page.Logged(
+    session.page("https://example.com"), ZonedTimestamp(0)
+)
 page.open()
 page.close()
 session.close()
@@ -534,17 +539,20 @@ session.close()
 
 Decorator that logs, with a timestamp, when the content is refined.
 
-| Parameter | Type      | Default        | Description                  |
-|-----------|-----------|----------------|------------------------------|
-| `content` | `Content` |                | The content to wrap          |
-| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
-| `console` | `Console` | `StdConsole()` | Where messages go            |
+| Parameter   | Type        | Default              | Description         |
+|-------------|-------------|----------------------|---------------------|
+| `content`   | `Content`   |                      | The content to wrap |
+| `timestamp` | `Timestamp` | `ZonedTimestamp(-3)` | Start of each line  |
+| `console`   | `Console`   | `StdConsole()`       | Where messages go   |
 
 ```python
 import arana.sync.content
 from arana.sync.content import ContentText
+from arana.timestamp import ZonedTimestamp
 
-content = arana.sync.content.Logged(ContentText("https://example.com"), hours=2)
+content = arana.sync.content.Logged(
+    ContentText("https://example.com"), ZonedTimestamp(2)
+)
 ```
 
 #### `arana.sync.content.Retried`
@@ -699,8 +707,8 @@ Interface of the time written at the start of a log line.
 #### `ZonedTimestamp`
 
 The current time in a fixed UTC offset, down to the microsecond, as
-`HH:MM:SS.ffffff`. Every log decorator (`Logged`, `Traced` and `Instrumented`)
-uses it to prefix its messages.
+`HH:MM:SS.ffffff`, read each time `text()` is called. Every log decorator
+(`Logged`, `Traced` and `Instrumented`) uses `ZonedTimestamp(-3)` by default.
 
 | Parameter | Type  | Description                  |
 |-----------|-------|------------------------------|
@@ -710,6 +718,29 @@ uses it to prefix its messages.
 from arana.timestamp import ZonedTimestamp
 
 print(ZonedTimestamp(-3).text())
+```
+
+#### `FakeTimestamp`
+
+A timestamp whose text never changes, for tests that check exactly what a log
+line starts with.
+
+| Parameter | Type  | Description         |
+|-----------|-------|---------------------|
+| `text`    | `str` | The text it returns |
+
+```python
+from arana.console import FakeConsole
+from arana.sync.engine import Chromium
+from arana.sync.navigator import Instrumented, Sync
+from arana.timestamp import FakeTimestamp
+
+console = FakeConsole()
+session = Instrumented(
+    Sync(Chromium()), FakeTimestamp("12:00:00.000000"), console
+).session()
+session.close()
+print(console.stderr())
 ```
 
 ### `arana.sync.rndm`

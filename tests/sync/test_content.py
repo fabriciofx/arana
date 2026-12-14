@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: MIT
 import itertools
 import random
-import re
 import threading
-from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from typing import Any, final
 
@@ -21,6 +19,7 @@ from arana.sync.page import Page
 from arana.sync.response import NotFoundResponse, PwResponse, Response
 from arana.sync.rndm import RandomWait
 from arana.sync.session import Session
+from arana.timestamp import FakeTimestamp
 
 
 @final
@@ -139,10 +138,11 @@ def test_content_text_reads_body_text() -> None:
     session.close()
 
 
-def test_logged_content_uses_custom_timezone() -> None:
-    default = -3
-    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
-    zone = timezone(timedelta(hours=hours))
+def test_logged_content_writes_the_given_timestamp() -> None:
+    stamp = (
+        f"{random.randint(0, 23):02}:{random.randint(0, 59):02}:"
+        f"{random.randint(0, 59):02}.{random.randint(0, 999999):06}"
+    )
     console = FakeConsole()
     session = Sync(Chromium()).session()
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
@@ -150,14 +150,12 @@ def test_logged_content_uses_custom_timezone() -> None:
     url = f"https://localhost:{server.port()}"
     page = session.page(url)
     response = page.open()
-    before = datetime.now(zone).strftime("%H")
-    Logged(ContentText(url), hours, console).refine(response)
-    after = datetime.now(zone).strftime("%H")
+    Logged(ContentText(url), FakeTimestamp(stamp), console).refine(response)
     page.close()
     server.stop()
     session.close()
-    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Logged content ignored the {hours} hours timezone offset"
+    assert console.stderr().startswith(f"[{stamp}] "), (
+        "Logged content did not write the timestamp it was given"
     )
 
 

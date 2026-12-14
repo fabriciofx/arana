@@ -6,7 +6,6 @@ import random
 import re
 import threading
 from collections.abc import Iterator
-from datetime import datetime, timedelta, timezone
 from typing import final
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
@@ -20,6 +19,7 @@ from arana.aio.page import Logged, Page, Retried
 from arana.aio.response import PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import FakeConsole
+from arana.timestamp import FakeTimestamp
 
 
 @final
@@ -217,22 +217,23 @@ async def test_async_session_opens_pages_concurrently() -> None:
     ] * total, f"Chromium failed to open {total} pages concurrently"
 
 
-async def test_async_logged_page_uses_custom_timezone() -> None:
-    default = -3
-    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
-    zone = timezone(timedelta(hours=hours))
+async def test_async_logged_page_writes_the_given_timestamp() -> None:
+    stamp = (
+        f"{random.randint(0, 23):02}:{random.randint(0, 59):02}:"
+        f"{random.randint(0, 59):02}.{random.randint(0, 999999):06}"
+    )
     console = FakeConsole()
     async with asyncio.timeout(60):
         session = await Async(Chromium()).session()
         page = Logged(
-            await session.page("https://www.example.com"), hours, console
+            await session.page("https://www.example.com"),
+            FakeTimestamp(stamp),
+            console,
         )
-        before = datetime.now(zone).strftime("%H")
         await page.close()
-        after = datetime.now(zone).strftime("%H")
         await session.close()
-    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Logged page ignored the {hours} hours timezone offset"
+    assert console.stderr().startswith(f"[{stamp}] "), (
+        "Logged page did not write the timestamp it was given"
     )
 
 

@@ -3,7 +3,6 @@
 import asyncio
 import random
 import re
-from datetime import datetime, timedelta, timezone
 
 from fake_https_server.request import ContentGet
 from fake_https_server.server import Daemon, FakeHttpsServer
@@ -11,6 +10,7 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 from arana.aio.engine import Chromium, Firefox, Webkit
 from arana.aio.navigator import Async, Instrumented, Navigator
 from arana.console import FakeConsole
+from arana.timestamp import FakeTimestamp
 
 
 async def status(navigator: Navigator) -> int:
@@ -64,18 +64,17 @@ async def test_async_instrumented_logs_opening_and_closing_the_browser() -> (
     ), "Instrumented navigator did not log its opening and closing"
 
 
-async def test_async_instrumented_uses_custom_timezone() -> None:
-    default = -3
-    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
-    zone = timezone(timedelta(hours=hours))
+async def test_async_instrumented_writes_the_given_timestamp() -> None:
+    stamp = (
+        f"{random.randint(0, 23):02}:{random.randint(0, 59):02}:"
+        f"{random.randint(0, 59):02}.{random.randint(0, 999999):06}"
+    )
     console = FakeConsole()
-    before = datetime.now(zone).strftime("%H")
     async with asyncio.timeout(60):
         session = await Instrumented(
-            Async(Chromium()), hours, console
+            Async(Chromium()), FakeTimestamp(stamp), console
         ).session()
         await session.close()
-    after = datetime.now(zone).strftime("%H")
-    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Instrumented navigator ignored the {hours} hours timezone offset"
+    assert console.stderr().startswith(f"[{stamp}] "), (
+        "Instrumented navigator did not write the timestamp it was given"
     )

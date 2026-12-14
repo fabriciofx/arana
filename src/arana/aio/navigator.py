@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 from arana.aio.engine import Engine
 from arana.aio.session import PwSession, Session, Traced
 from arana.console import Console, StdConsole
-from arana.timestamp import ZonedTimestamp
+from arana.timestamp import Timestamp, ZonedTimestamp
 
 
 class Navigator(ABC):
@@ -58,30 +58,30 @@ class Async(Navigator):
 class Instrumented(Navigator):
     """Browser that reports what it does.
 
-    +--------------------------------------------------------+
-    | Writes a timestamped line, in a given timezone, to a   |
-    | console when the browser it wraps opens, and hands out |
-    | sessions that report their own actions as well.        |
-    +--------------------------------------------------------+
+    +-----------------------------------------------------------+
+    | Writes a line, starting with a given timestamp, to a      |
+    | console when the browser it wraps launches, and hands out |
+    | sessions that report their own actions as well.           |
+    +-----------------------------------------------------------+
     """
 
     def __init__(
         self,
         browser: Navigator,
-        hours: int = -3,
+        timestamp: Timestamp = ZonedTimestamp(-3),
         console: Console = StdConsole(),
     ) -> None:
         self.__origin = browser
-        self.__hours = hours
+        self.__timestamp = timestamp
         self.__console = console
 
     async def session(self, *, headless: bool = True) -> Session:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Opening browser {self.name()}... ")
         session = Traced(
             await self.__origin.session(headless=headless),
             self.name(),
-            self.__hours,
+            self.__timestamp,
             self.__console,
         )
         self.__console.logln("done.")

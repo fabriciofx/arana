@@ -35,3 +35,20 @@ class ZonedTimestamp(Timestamp):
     def text(self) -> str:
         zone = timezone(timedelta(hours=self.__hours))
         return datetime.now(zone).strftime("%H:%M:%S.%f")
+
+
+@final
+class FakeTimestamp(Timestamp):
+    """Timestamp with a fixed text.
+
+    +-----------------------------------------------------+
+    | Always the same given text, whatever the time, so   |
+    | tests can tell exactly what a log line starts with. |
+    +-----------------------------------------------------+
+    """
+
+    def __init__(self, text: str) -> None:
+        self.__text = text
+
+    def text(self) -> str:
+        return self.__text

@@ -8,7 +8,7 @@ from arana.aio.response import Response
 from arana.aio.rndm import RandomWait
 from arana.aio.session import Session
 from arana.console import Console, StdConsole
-from arana.timestamp import ZonedTimestamp
+from arana.timestamp import Timestamp, ZonedTimestamp
 
 
 class Content(ABC):
@@ -56,7 +56,7 @@ class Logged(Content):
     """Asynchronous content that reports its refining.
 
     +------------------------------------------------------+
-    | Writes a timestamped line, in a given timezone, to a |
+    | Writes a line, starting with a given timestamp, to a |
     | console around the refining of the content it wraps. |
     +------------------------------------------------------+
     """
@@ -64,18 +64,18 @@ class Logged(Content):
     def __init__(
         self,
         content: Content,
-        hours: int = -3,
+        timestamp: Timestamp = ZonedTimestamp(-3),
         console: Console = StdConsole(),
     ) -> None:
         self.__origin = content
-        self.__hours = hours
+        self.__timestamp = timestamp
         self.__console = console
 
     def url(self) -> str:
         return self.__origin.url()
 
     async def refine(self, response: Response) -> dict[str, Any]:
-        timestamp = ZonedTimestamp(self.__hours).text()
+        timestamp = self.__timestamp.text()
         self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
         data = await self.__origin.refine(response)
         self.__console.logln("done.")

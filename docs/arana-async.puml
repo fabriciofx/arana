@@ -68,6 +68,7 @@ interface Content {
 }
 
 interface Console
+interface Timestamp
 
 class RandomWait {
     async run(): None
@@ -144,6 +145,10 @@ Html <-- Response
 
 Console <-- Instrumented
 Console <-- Traced
+Timestamp <-- Instrumented
+Timestamp <-- Traced
+Timestamp <-- LoggedPage
+Timestamp <-- LoggedContent
 Console <-- LoggedPage
 Console <-- LoggedContent
 
