@@ -55,6 +55,7 @@ jobs:
           - '3.15'
     env:
       UV_PYTHON: ${{ matrix.python }}
+      UV_LINK_MODE: copy
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
