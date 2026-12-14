@@ -16,7 +16,7 @@ from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
 from arana.sync.navigator import Sync
 from arana.sync.page import Logged, Page, Retried
-from arana.sync.response import PwResponse, Response
+from arana.sync.response import PlaywrightResponse, Response
 from arana.sync.rndm import RandomWait
 from arana.timestamp import FakeTimestamp
 
@@ -43,7 +43,7 @@ class FlakyPage(Page):
         if next(self.__count) < self.__failures:
             msg = f"FlakyPage failed to open '{self.__url}'"
             raise ConnectionError(msg)
-        return PwResponse(200, PlainHtml("<html></html>"), self.__url)
+        return PlaywrightResponse(200, PlainHtml("<html></html>"), self.__url)
 
     def pause(self) -> None:
         pass

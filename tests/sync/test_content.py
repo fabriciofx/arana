@@ -16,7 +16,7 @@ from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
 from arana.sync.navigator import Sync
 from arana.sync.page import Page
-from arana.sync.response import NotFoundResponse, PwResponse, Response
+from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.sync.rndm import RandomWait
 from arana.sync.session import Session
 from arana.timestamp import FakeTimestamp
@@ -62,7 +62,7 @@ class TrackedPage(Page):
         return self.__url
 
     def open(self) -> Response:
-        return PwResponse(200, PlainHtml("<html></html>"), self.__url)
+        return PlaywrightResponse(200, PlainHtml("<html></html>"), self.__url)
 
     def pause(self) -> None:
         pass

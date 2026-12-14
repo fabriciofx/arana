@@ -92,15 +92,15 @@ class RandomWait {
     run(): None
 }
 
-class PwElement
+class PlaywrightElement
 
-class PwFrame
+class PlaywrightFrame
 
-class PwHtml
+class PlaywrightHtml
 
-class PwResponse
+class PlaywrightResponse
 
-class PwPage
+class PlaywrightPage
 class FingerprintedPages
 class "Logged" as LoggedPage
 class "Retried" as RetriedPage
@@ -111,7 +111,7 @@ class Firefox
 class Webkit
 class Headed
 class Instrumented
-class PwSession
+class PlaywrightSession
 class Traced
 
 class FileConfig
@@ -127,19 +127,19 @@ class ContentText
 class "Logged" as LoggedContent
 class "Retried" as RetriedContent
 
-Element <|.. PwElement
+Element <|.. PlaywrightElement
 
-Frame <|.. PwFrame
+Frame <|.. PlaywrightFrame
 
-Html <|.. PwHtml
+Html <|.. PlaywrightHtml
 
-Response <|.. PwResponse
+Response <|.. PlaywrightResponse
 
-Page <|.. PwPage
+Page <|.. PlaywrightPage
 
 Pages <|.. FingerprintedPages
-PwPage <.. FingerprintedPages
-Pages <-- PwSession
+PlaywrightPage <.. FingerprintedPages
+Pages <-- PlaywrightSession
 FingerprintedPages <.. Sync
 Page <|.. LoggedPage
 Page <|.. RetriedPage
@@ -152,7 +152,7 @@ Engine <|.. Webkit
 Navigator <|.. Instrumented
 Navigator <|.. Headed
 
-Session <|.. PwSession
+Session <|.. PlaywrightSession
 Session <|.. Traced
 
 Config <|.. FileConfig

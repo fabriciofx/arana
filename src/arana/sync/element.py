@@ -48,7 +48,7 @@ class Element(ABC):
 
 
 @final
-class PwElement(Element):
+class PlaywrightElement(Element):
     """Element backed by a synchronous Playwright locator.
 
     +-------------------------------------------------------+
@@ -81,7 +81,7 @@ class PwElement(Element):
         return self.__locator.count()
 
     def nth(self, index: int) -> Element:
-        return PwElement(self.__locator.nth(index))
+        return PlaywrightElement(self.__locator.nth(index))
 
     def attribute(self, name: str) -> str:
         attribute: str | None = self.__locator.get_attribute(name)

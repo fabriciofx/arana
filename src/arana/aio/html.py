@@ -6,8 +6,8 @@ from typing import Any, cast, final
 
 from playwright.async_api import Page as Pwpg
 
-from arana.aio.element import Element, PwElement
-from arana.aio.frame import Frame, PwFrame
+from arana.aio.element import Element, PlaywrightElement
+from arana.aio.frame import Frame, PlaywrightFrame
 
 
 class Html(ABC):
@@ -49,7 +49,7 @@ class Html(ABC):
 
 
 @final
-class PwHtml(Html):
+class PlaywrightHtml(Html):
     """Document backed by an asynchronous Playwright page.
 
     +------------------------------------------------------+
@@ -64,17 +64,19 @@ class PwHtml(Html):
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
     ) -> Element:
-        return PwElement(self.__pwpg.locator(selector, has_text=has_text))
+        return PlaywrightElement(
+            self.__pwpg.locator(selector, has_text=has_text)
+        )
 
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
     ) -> Element:
-        return PwElement(
+        return PlaywrightElement(
             self.__pwpg.get_by_role(role=cast("Any", role), name=name)
         )
 
     def by_test_id(self, test_id: str) -> Element:
-        return PwElement(self.__pwpg.get_by_test_id(test_id))
+        return PlaywrightElement(self.__pwpg.get_by_test_id(test_id))
 
     async def content(self) -> str:
         return await self.__pwpg.content()
@@ -83,7 +85,7 @@ class PwHtml(Html):
         return await self.__pwpg.evaluate(expression)
 
     def frame(self, selector: str) -> Frame:
-        return PwFrame(self.__pwpg.frame_locator(selector))
+        return PlaywrightFrame(self.__pwpg.frame_locator(selector))
 
 
 @final

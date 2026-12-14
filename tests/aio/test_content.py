@@ -16,7 +16,7 @@ from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
 from arana.aio.navigator import Async
 from arana.aio.page import Page
-from arana.aio.response import NotFoundResponse, PwResponse, Response
+from arana.aio.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.aio.session import Session
 from arana.console import FakeConsole
@@ -63,7 +63,7 @@ class TrackedPage(Page):
         return self.__url
 
     async def open(self) -> Response:
-        return PwResponse(200, PlainHtml("<html></html>"), self.__url)
+        return PlaywrightResponse(200, PlainHtml("<html></html>"), self.__url)
 
     async def pause(self) -> None:
         pass

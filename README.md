@@ -199,7 +199,7 @@ Interface of an opened browser, returned by `Navigator.session()`.
 | `page(url)` | A new `Page` for `url`, not opened yet        |
 | `close()`   | Close the browser, with every page it created |
 
-#### `PwSession`
+#### `PlaywrightSession`
 
 Session over a browser launched by Playwright, creating its pages through the
 given `Pages`. Usually it is created by `Navigator.session()`, with
@@ -256,7 +256,7 @@ Interface of a web page.
 | `pause()`             | Block until the page is closed (debugging)  |
 | `close()`             | Close the page                              |
 
-#### `PwPage`
+#### `PlaywrightPage`
 
 Page driven by Playwright, living in its own browser context, so closing it
 also discards its cookies and storage. Usually it is created by
@@ -394,7 +394,7 @@ Interface of the response of opening a page.
 | `html()`   | The `Html` of the page |
 | `url()`    | The URL of the page    |
 
-#### `PwResponse`
+#### `PlaywrightResponse`
 
 Response of a page driven by Playwright. Usually it is created by
 `Page.open()`.
@@ -440,7 +440,7 @@ Interface of the HTML of a page.
 the match: `has_text` (text the element contains) and `name` (its accessible
 name), respectively.
 
-#### `PwHtml`
+#### `PlaywrightHtml`
 
 HTML of a page driven by Playwright. It is live: it reflects the current
 state of the page, including changes made by JavaScript. Usually it is
@@ -486,7 +486,7 @@ print(html.content())
 Interface of an iframe inside a page. It has the methods `element()`,
 `by_role()` and `by_test_id()`, with the same meaning as in `Html`.
 
-#### `PwFrame`
+#### `PlaywrightFrame`
 
 Iframe driven by Playwright. Usually it is created by `Html.frame()`.
 
@@ -515,7 +515,7 @@ Interface of one or more elements of a page.
 | `nth(index)`      | The element at `index` (zero-based)        |
 | `attribute(name)` | Attribute `name` value, or `""` if missing |
 
-#### `PwElement`
+#### `PlaywrightElement`
 
 Element driven by Playwright. Usually it is created by `Html` or `Frame`.
 
@@ -806,19 +806,19 @@ API.
 
 - `arana.aio.navigator`: `Navigator`, implemented by `Async`, `Headed` and
   `Instrumented`; awaits `session`
-- `arana.aio.session`: `Session`, implemented by `PwSession` and `Traced`;
+- `arana.aio.session`: `Session`, implemented by `PlaywrightSession` and `Traced`;
   awaits `page` and `close`
 - `arana.aio.engine`: `Engine`, implemented by `Chromium`, `Firefox` and
   `Webkit`; awaits `browser`
-- `arana.aio.page`: `Page`, implemented by `PwPage`, `Logged` and `Retried`;
+- `arana.aio.page`: `Page`, implemented by `PlaywrightPage`, `Logged` and `Retried`;
   awaits `open`, `pause`, `close`, `reload` and `scroll`
 - `arana.aio.pages`: `Pages`, implemented by `FingerprintedPages`; awaits `page`
-- `arana.aio.response`: `Response`, implemented by `PwResponse` and
+- `arana.aio.response`: `Response`, implemented by `PlaywrightResponse` and
   `NotFoundResponse`; awaits nothing
-- `arana.aio.html`: `Html`, implemented by `PwHtml` and `PlainHtml`; awaits
+- `arana.aio.html`: `Html`, implemented by `PlaywrightHtml` and `PlainHtml`; awaits
   `content` and `evaluate`
-- `arana.aio.frame`: `Frame`, implemented by `PwFrame`; awaits nothing
-- `arana.aio.element`: `Element`, implemented by `PwElement`; awaits `text`,
+- `arana.aio.frame`: `Frame`, implemented by `PlaywrightFrame`; awaits nothing
+- `arana.aio.element`: `Element`, implemented by `PlaywrightElement`; awaits `text`,
   `texts`, `visible`, `click`, `count` and `attribute`
 - `arana.aio.content`: `Content`, implemented by `ContentText`, `Logged` and
   `Retried`; awaits `refine`
@@ -827,8 +827,8 @@ API.
 #### `arana.aio.pages.FingerprintedPages`
 
 Like `arana.sync.pages.FingerprintedPages`, but its `page(url)` must be
-awaited. `arana.aio.session.PwSession` uses it to build its pages, which is why
-`Session.page(url)` must be awaited too.
+awaited. `arana.aio.navigator.Async` gives it to every session it opens, which is
+why `Session.page(url)` must be awaited too.
 
 | Parameter | Type                           | Description                   |
 |-----------|--------------------------------|-------------------------------|

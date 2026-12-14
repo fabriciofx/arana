@@ -29,7 +29,7 @@ class Response(ABC):
 
 
 @final
-class PwResponse(Response):
+class PlaywrightResponse(Response):
     """Answer received by an asynchronous Playwright page.
 
     +-----------------------------------------------------+

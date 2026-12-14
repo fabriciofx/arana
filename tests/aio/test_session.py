@@ -14,7 +14,7 @@ from arana.aio.page import Page
 from arana.aio.pages import FingerprintedPages, Pages
 from arana.aio.response import NotFoundResponse, Response
 from arana.aio.rndm import RandomWait
-from arana.aio.session import PwSession, Traced
+from arana.aio.session import PlaywrightSession, Traced
 from arana.console import FakeConsole
 
 
@@ -72,10 +72,12 @@ async def test_async_session_closes_its_browser() -> None:
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()
         browser = await Chromium().browser(playwright, headless=True)
-        await PwSession(
+        await PlaywrightSession(
             playwright, browser, FingerprintedPages(browser)
         ).close()
-    assert not browser.is_connected(), "PwSession left its browser connected"
+    assert not browser.is_connected(), (
+        "PlaywrightSession left its browser connected"
+    )
 
 
 async def test_async_session_opens_served_page() -> None:
@@ -85,12 +87,16 @@ async def test_async_session_opens_served_page() -> None:
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()
         browser = await Chromium().browser(playwright, headless=True)
-        session = PwSession(playwright, browser, FingerprintedPages(browser))
+        session = PlaywrightSession(
+            playwright, browser, FingerprintedPages(browser)
+        )
         page = await session.page(f"https://localhost:{server.port()}")
         status = (await page.open()).status()
         await session.close()
     server.stop()
-    assert status == success_ok, "PwSession failed to open a served page"
+    assert status == success_ok, (
+        "PlaywrightSession failed to open a served page"
+    )
 
 
 async def test_async_traced_logs_pages_and_closing() -> None:
@@ -100,7 +106,7 @@ async def test_async_traced_logs_pages_and_closing() -> None:
         playwright = await async_playwright().start()
         browser = await Chromium().browser(playwright, headless=True)
         session = Traced(
-            PwSession(playwright, browser, FingerprintedPages(browser)),
+            PlaywrightSession(playwright, browser, FingerprintedPages(browser)),
             "Chromium",
             console=console,
         )
@@ -118,11 +124,13 @@ async def test_async_session_hands_out_pages_from_its_pages() -> None:
     page = IdlePage(f"https://localhost/{random.randint(1, 99999)}")
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()
-        session = PwSession(
+        session = PlaywrightSession(
             playwright,
             await Chromium().browser(playwright, headless=True),
             CannedPages(page),
         )
         handed = await session.page(page.url())
         await session.close()
-    assert handed is page, "PwSession did not hand out a page from its pages"
+    assert handed is page, (
+        "PlaywrightSession did not hand out a page from its pages"
+    )

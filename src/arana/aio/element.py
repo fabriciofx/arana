@@ -49,7 +49,7 @@ class Element(ABC):
 
 
 @final
-class PwElement(Element):
+class PlaywrightElement(Element):
     """Element backed by an asynchronous Playwright locator.
 
     +-------------------------------------------------------+
@@ -79,7 +79,7 @@ class PwElement(Element):
         return await self.__locator.count()
 
     def nth(self, index: int) -> Element:
-        return PwElement(self.__locator.nth(index))
+        return PlaywrightElement(self.__locator.nth(index))
 
     async def attribute(self, name: str) -> str:
         attribute = await self.__locator.get_attribute(name)

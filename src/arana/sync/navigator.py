@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 from arana.console import Console, StdConsole
 from arana.sync.engine import Engine
 from arana.sync.pages import FingerprintedPages
-from arana.sync.session import PwSession, Session, Traced
+from arana.sync.session import PlaywrightSession, Session, Traced
 from arana.timestamp import Timestamp, ZonedTimestamp
 
 
@@ -47,7 +47,9 @@ class Sync(Navigator):
     def session(self, *, headless: bool = True) -> Session:
         playwright = sync_playwright().start()
         browser = self.__engine.browser(playwright, headless=headless)
-        return PwSession(playwright, browser, FingerprintedPages(browser))
+        return PlaywrightSession(
+            playwright, browser, FingerprintedPages(browser)
+        )
 
     def name(self) -> str:
         return self.__engine.name()

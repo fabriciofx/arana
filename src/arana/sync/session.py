@@ -31,7 +31,7 @@ class Session(ABC):
 
 
 @final
-class PwSession(Session):
+class PlaywrightSession(Session):
     """Session over a browser launched by Playwright.
 
     +-------------------------------------------------------------+

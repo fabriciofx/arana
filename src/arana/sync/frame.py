@@ -6,7 +6,7 @@ from typing import Any, cast, final
 
 from playwright.sync_api import FrameLocator
 
-from arana.sync.element import Element, PwElement
+from arana.sync.element import Element, PlaywrightElement
 
 
 class Frame(ABC):
@@ -36,7 +36,7 @@ class Frame(ABC):
 
 
 @final
-class PwFrame(Frame):
+class PlaywrightFrame(Frame):
     """Frame backed by a synchronous Playwright frame locator.
 
     +------------------------------------------------------+
@@ -51,14 +51,16 @@ class PwFrame(Frame):
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
     ) -> Element:
-        return PwElement(self.__frame.locator(selector, has_text=has_text))
+        return PlaywrightElement(
+            self.__frame.locator(selector, has_text=has_text)
+        )
 
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
     ) -> Element:
-        return PwElement(
+        return PlaywrightElement(
             self.__frame.get_by_role(role=cast("Any", role), name=name)
         )
 
     def by_test_id(self, test_id: str) -> Element:
-        return PwElement(self.__frame.get_by_test_id(test_id))
+        return PlaywrightElement(self.__frame.get_by_test_id(test_id))

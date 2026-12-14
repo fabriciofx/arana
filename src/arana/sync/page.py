@@ -11,8 +11,8 @@ from playwright.sync_api import TimeoutError as Timeout
 
 from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
-from arana.sync.html import PwHtml
-from arana.sync.response import NotFoundResponse, PwResponse, Response
+from arana.sync.html import PlaywrightHtml
+from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.sync.rndm import RandomWait
 from arana.timestamp import Timestamp, ZonedTimestamp
 
@@ -52,7 +52,7 @@ class Page(ABC):
 
 
 @final
-class PwPage(Page):
+class PlaywrightPage(Page):
     """Web page backed by the synchronous Playwright API.
 
     +---------------------------------------------------------+
@@ -84,7 +84,9 @@ class PwPage(Page):
                 self.__pwpg.wait_for_event("load", timeout=1000)
             raise
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
+            return PlaywrightResponse(
+                resp.status, PlaywrightHtml(self.__pwpg), self.__url
+            )
         return NotFoundResponse(self.__url)
 
     def pause(self) -> None:
@@ -97,7 +99,9 @@ class PwPage(Page):
     def reload(self) -> Response | None:
         resp = self.__pwpg.reload()
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
+            return PlaywrightResponse(
+                resp.status, PlaywrightHtml(self.__pwpg), self.__url
+            )
         return None
 
     def scroll(self, random_wait: RandomWait) -> bool:

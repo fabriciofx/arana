@@ -7,7 +7,7 @@ from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import AsyncNewContext
 from playwright.async_api import Browser
 
-from arana.aio.page import Page, PwPage
+from arana.aio.page import Page, PlaywrightPage
 
 
 class Pages(ABC):
@@ -52,4 +52,4 @@ class FingerprintedPages(Pages):
             fingerprint=self.__fingerprints.generate(),
             ignore_https_errors=True,
         )
-        return PwPage(session, await session.new_page(), url)
+        return PlaywrightPage(session, await session.new_page(), url)

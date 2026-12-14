@@ -16,7 +16,7 @@ from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
 from arana.aio.navigator import Async
 from arana.aio.page import Logged, Page, Retried
-from arana.aio.response import PwResponse, Response
+from arana.aio.response import PlaywrightResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import FakeConsole
 from arana.timestamp import FakeTimestamp
@@ -44,7 +44,7 @@ class FlakyPage(Page):
         if next(self.__count) < self.__failures:
             msg = f"FlakyPage failed to open '{self.__url}'"
             raise ConnectionError(msg)
-        return PwResponse(200, PlainHtml("<html></html>"), self.__url)
+        return PlaywrightResponse(200, PlainHtml("<html></html>"), self.__url)
 
     async def pause(self) -> None:
         pass
@@ -65,7 +65,7 @@ async def test_async_page_keeps_url() -> None:
         session = await Async(Chromium()).session()
         page = await session.page(url)
         await session.close()
-    assert page.url() == url, "PwPage lost the url it was created with"
+    assert page.url() == url, "PlaywrightPage lost the url it was created with"
 
 
 async def test_async_page_closes_without_being_opened() -> None:
@@ -87,7 +87,7 @@ async def test_async_page_reads_element_text() -> None:
         text = await response.html().element("#spider").text()
         await session.close()
     server.stop()
-    assert text == msg, "PwElement did not read the element text"
+    assert text == msg, "PlaywrightElement did not read the element text"
 
 
 async def test_async_page_reads_element_attribute() -> None:
@@ -101,7 +101,7 @@ async def test_async_page_reads_element_attribute() -> None:
         href = await response.html().by_role("link").attribute("href")
         await session.close()
     server.stop()
-    assert href == link, "PwElement did not read the element attribute"
+    assert href == link, "PlaywrightElement did not read the element attribute"
 
 
 async def test_async_page_finishes_scrolling() -> None:
@@ -116,7 +116,7 @@ async def test_async_page_finishes_scrolling() -> None:
         done = await page.scroll(RandomWait(0, 0))
         await session.close()
     server.stop()
-    assert done, "PwPage did not finish scrolling"
+    assert done, "PlaywrightPage did not finish scrolling"
 
 
 async def test_async_logged_page_logs_opening_and_closing() -> None:

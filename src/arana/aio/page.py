@@ -9,8 +9,8 @@ from playwright.async_api import Error as Failure
 from playwright.async_api import Page as Pwpg
 from playwright.async_api import TimeoutError as Timeout
 
-from arana.aio.html import PwHtml
-from arana.aio.response import NotFoundResponse, PwResponse, Response
+from arana.aio.html import PlaywrightHtml
+from arana.aio.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
@@ -53,7 +53,7 @@ class Page(ABC):
 
 
 @final
-class PwPage(Page):
+class PlaywrightPage(Page):
     """Web page backed by the asynchronous Playwright API.
 
     +---------------------------------------------------------+
@@ -85,7 +85,9 @@ class PwPage(Page):
                 await self.__pwpg.wait_for_event("load", timeout=1000)
             raise
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
+            return PlaywrightResponse(
+                resp.status, PlaywrightHtml(self.__pwpg), self.__url
+            )
         return NotFoundResponse(self.__url)
 
     async def pause(self) -> None:
@@ -98,7 +100,9 @@ class PwPage(Page):
     async def reload(self) -> Response | None:
         resp = await self.__pwpg.reload()
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
+            return PlaywrightResponse(
+                resp.status, PlaywrightHtml(self.__pwpg), self.__url
+            )
         return None
 
     async def scroll(self, random_wait: RandomWait) -> bool:
