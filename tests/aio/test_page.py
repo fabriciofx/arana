@@ -68,6 +68,14 @@ async def test_async_page_keeps_url() -> None:
     assert page.url() == url, "PwPage lost the url it was created with"
 
 
+async def test_async_page_closes_without_being_opened() -> None:
+    async with asyncio.timeout(60):
+        session = await Async(Chromium()).session()
+        page = await session.page("https://www.example.com")
+        await page.close()
+        await session.close()
+
+
 async def test_async_page_reads_element_text() -> None:
     msg = f"Spider {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<p id='spider'>{msg}</p>")))

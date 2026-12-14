@@ -155,9 +155,7 @@ class FingerprintedPages(Pages):
             ),
             ignore_https_errors=True,
         )
-        pwpg = await session.new_page()
-        await pwpg.emulate_media(color_scheme="dark")
-        return PwPage(session, pwpg, url)
+        return PwPage(session, await session.new_page(), url)
 
 
 @final

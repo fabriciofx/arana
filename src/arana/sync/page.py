@@ -57,8 +57,6 @@ class PwPage(Page):
             ignore_https_errors=True,
         )
         self.__pwpg = self.__session.new_page()
-        # I don't know why need it to allow close() without do a goto() before
-        self.__pwpg.emulate_media(color_scheme="dark")
         self.__url = url
 
     def url(self) -> str:
