@@ -37,7 +37,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     console = FakeConsole()
     browser = Chromium()
     browser.open()
-    server = Daemon(FakeHttpsServer(ContentGet("Zé Grilo")))
+    server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
     page = browser.page(url)

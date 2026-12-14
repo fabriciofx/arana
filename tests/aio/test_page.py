@@ -29,7 +29,7 @@ async def test_async_page_keeps_url() -> None:
 
 
 async def test_async_page_reads_element_text() -> None:
-    msg = f"Aranha {random.randint(1, 99999)}"
+    msg = f"Spider {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<p id='spider'>{msg}</p>")))
     server.start()
     browser = Chromium()
@@ -44,8 +44,8 @@ async def test_async_page_reads_element_text() -> None:
 
 
 async def test_async_page_reads_element_attribute() -> None:
-    link = f"/teia/{random.randint(1, 99999)}"
-    server = Daemon(FakeHttpsServer(ContentGet(f"<a href='{link}'>teia</a>")))
+    link = f"/web/{random.randint(1, 99999)}"
+    server = Daemon(FakeHttpsServer(ContentGet(f"<a href='{link}'>web</a>")))
     server.start()
     browser = Chromium()
     async with asyncio.timeout(60):
@@ -60,11 +60,7 @@ async def test_async_page_reads_element_attribute() -> None:
 
 async def test_async_page_scrolls() -> None:
     server = Daemon(
-        FakeHttpsServer(
-            FileContentGet(
-                "tests/contents/galpoes-depositos-armazens-alugar-sp.html"
-            )
-        )
+        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     server.start()
     browser = Chromium()
@@ -79,11 +75,11 @@ async def test_async_page_scrolls() -> None:
 
 
 async def test_async_logged_page_logs_open_and_close() -> None:
-    server = Daemon(FakeHttpsServer(ContentGet("Teia")))
+    server = Daemon(FakeHttpsServer(ContentGet("Web")))
     server.start()
     console = FakeConsole()
     browser = Chromium()
-    url = f"https://localhost:{server.port()}/teia"
+    url = f"https://localhost:{server.port()}/web"
     async with asyncio.timeout(60):
         await browser.open()
         page = arana.aio.page.Logged(await browser.page(url), console=console)
@@ -133,7 +129,7 @@ async def test_async_retry_gives_up_after_max_retries() -> None:
     server = Daemon(
         FakeHttpsServer(
             Fail(
-                ContentGet("nunca"),
+                ContentGet("never"),
                 SyncRetries(1000, itertools.count(), threading.Lock()),
             )
         )
@@ -158,7 +154,7 @@ async def test_async_retry_gives_up_after_max_retries() -> None:
 async def test_async_opens_pages_concurrently() -> None:
     total = random.randint(3, 8)
     success_ok = 200
-    server = Daemon(FakeHttpsServer(ContentGet("Muitas aranhas")))
+    server = Daemon(FakeHttpsServer(ContentGet("Many spiders")))
     server.start()
     browser = Chromium()
     async with asyncio.timeout(120):

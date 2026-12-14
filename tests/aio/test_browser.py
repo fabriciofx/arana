@@ -19,7 +19,7 @@ from arana.console import FakeConsole
 
 
 async def status(browser: Browser) -> int:
-    server = Daemon(FakeHttpsServer(ContentGet("Olá, Aranha!")))
+    server = Daemon(FakeHttpsServer(ContentGet("Hello, Spider!")))
     server.start()
     async with asyncio.timeout(60):
         await browser.open()

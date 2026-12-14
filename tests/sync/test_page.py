@@ -37,18 +37,12 @@ def test_not_open() -> None:
 def test_scroll() -> None:
     success_ok = 200
     server = Daemon(
-        FakeHttpsServer(
-            FileContentGet(
-                "tests/contents/galpoes-depositos-armazens-alugar-sp.html"
-            )
-        )
+        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     browser = Chromium()
     browser.open()
     server.start()
-    url = (
-        f"https://localhost:{server.port()}/aluguel/galpao-deposito-armazem/sp/"
-    )
+    url = f"https://localhost:{server.port()}/warehouses/rent/"
     page = browser.page(url)
     response = page.open()
     done = page.scroll(RandomWait(0, 0))
@@ -62,7 +56,7 @@ def test_scroll() -> None:
 def test_logged() -> None:
     server = Daemon(
         FakeHttpsServer(
-            FileContentGet("tests/contents/armazem-arpoador-sp.html"),
+            FileContentGet("tests/contents/large.html"),
         )
     )
     console = FakeConsole()
@@ -71,9 +65,8 @@ def test_logged() -> None:
     server.start()
     port = server.port()
     url = (
-        f"https://localhost:{port}/imovel/aluguel-galpao-deposito"
-        f"-armazem-com-cozinha-jardim-arpoador-zona-oeste-zona-oeste"
-        f"-sao-paulo-sp-250m2-id-2743779110/"
+        f"https://localhost:{port}/property/warehouse-for-rent-with-kitchen"
+        f"-and-garden-250m2-id-2743779110/"
     )
     page = arana.sync.page.Logged(browser.page(url), console=console)
     page.open()
@@ -82,13 +75,11 @@ def test_logged() -> None:
     server.stop()
     assert re.search(
         r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Opening "
-        f"'https://localhost:{port}/imovel/aluguel-galpao-deposito-armazem-com-"
-        r"cozinha-jardim-arpoador-zona-oeste-zona-oeste-sao-paulo-sp-250m2-id-"
-        r"2743779110/'... done.\n"
+        f"'https://localhost:{port}/property/warehouse-for-rent-with-kitchen-"
+        r"and-garden-250m2-id-2743779110/'... done.\n"
         r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Closing "
-        f"'https://localhost:{port}/imovel/aluguel-galpao-deposito-armazem-com-"
-        r"cozinha-jardim-arpoador-zona-oeste-zona-oeste-sao-paulo-sp-250m2-id-"
-        r"2743779110/'... done.\n",
+        f"'https://localhost:{port}/property/warehouse-for-rent-with-kitchen-"
+        r"and-garden-250m2-id-2743779110/'... done.\n",
         console.stderr(),
     )
 

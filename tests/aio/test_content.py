@@ -16,7 +16,7 @@ from arana.console import FakeConsole
 
 
 async def test_async_refine_reads_body_text() -> None:
-    text = f"Funciona {random.randint(1, 99999)}!"
+    text = f"It works {random.randint(1, 99999)}!"
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
@@ -35,7 +35,7 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    server = Daemon(FakeHttpsServer(ContentGet("Zé Grilo")))
+    server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
     browser = Chromium()
@@ -54,7 +54,7 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
 
 
 async def test_async_retry_refines_again_from_a_new_page() -> None:
-    text = f"De novo {random.randint(1, 99999)}"
+    text = f"Once again {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
