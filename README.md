@@ -505,11 +505,29 @@ Interface of a configuration.
 
 #### `FileConfig`
 
-Configuration stored as JSON in a file.
+Configuration stored as JSON in a file. When no filename is given, it uses
+`.aranarc`, relative to the current working directory. The file must exist
+before calling `load()`; `save()` creates it or overwrites it.
 
-| Parameter  | Type  | Default          | Description            |
-|------------|-------|------------------|------------------------|
-| `filename` | `str` | `".zapspiderrc"` | Path of the JSON file  |
+| Parameter  | Type  | Default      | Description           |
+|------------|-------|--------------|-----------------------|
+| `filename` | `str` | `".aranarc"` | Path of the JSON file |
+
+```python
+from arana.config import FileConfig
+
+config = FileConfig()
+config.save({"last_page": 7})
+print(config.load()["last_page"])
+```
+
+A `.aranarc` file looks like this:
+
+```json
+{"last_page": 7}
+```
+
+To use another file, pass its path:
 
 ```python
 from arana.config import FileConfig
