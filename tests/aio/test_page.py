@@ -13,11 +13,10 @@ from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.retries import SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
-import arana.aio.browser
-import arana.aio.page
-from arana.aio.browser import Chromium
+from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
-from arana.aio.page import Page
+from arana.aio.navigator import Async
+from arana.aio.page import Logged, Page, Retry
 from arana.aio.response import PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import FakeConsole
@@ -62,7 +61,7 @@ class FlakyPage(Page):
 
 async def test_async_page_keeps_url() -> None:
     url = f"https://www.example.com/{random.randint(1, 99999)}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         page = await browser.page(url)
@@ -74,7 +73,7 @@ async def test_async_page_reads_element_text() -> None:
     msg = f"Spider {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<p id='spider'>{msg}</p>")))
     server.start()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         page = await browser.page(f"https://localhost:{server.port()}")
@@ -89,7 +88,7 @@ async def test_async_page_reads_element_attribute() -> None:
     link = f"/web/{random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(f"<a href='{link}'>web</a>")))
     server.start()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         page = await browser.page(f"https://localhost:{server.port()}")
@@ -105,7 +104,7 @@ async def test_async_page_scrolls() -> None:
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     server.start()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(120):
         await browser.open()
         page = await browser.page(f"https://localhost:{server.port()}/")
@@ -120,11 +119,11 @@ async def test_async_logged_page_logs_open_and_close() -> None:
     server = Daemon(FakeHttpsServer(ContentGet("Web")))
     server.start()
     console = FakeConsole()
-    browser = Chromium()
+    browser = Async(Chromium())
     url = f"https://localhost:{server.port()}/web"
     async with asyncio.timeout(60):
         await browser.open()
-        page = arana.aio.page.Logged(await browser.page(url), console=console)
+        page = Logged(await browser.page(url), console=console)
         await page.open()
         await page.close()
         await browser.close()
@@ -149,11 +148,14 @@ async def test_async_retry_recovers_without_waiting() -> None:
         )
     )
     server.start()
-    browser = arana.aio.browser.Logged(Chromium(), console=FakeConsole())
+    browser = Async(Chromium())
     async with asyncio.timeout(90):
         await browser.open()
-        page = arana.aio.page.Retry(
-            await browser.page(f"https://localhost:{server.port()}/"),
+        page = Retry(
+            Logged(
+                await browser.page(f"https://localhost:{server.port()}/"),
+                console=FakeConsole(),
+            ),
             RandomWait(0, 0),
             5,
         )
@@ -177,10 +179,10 @@ async def test_async_retry_gives_up_after_max_retries() -> None:
         )
     )
     server.start()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        page = arana.aio.page.Retry(
+        page = Retry(
             await browser.page(f"https://localhost:{server.port()}/"),
             RandomWait(0, 0),
             random.randint(1, 3),
@@ -198,7 +200,7 @@ async def test_async_opens_pages_concurrently() -> None:
     success_ok = 200
     server = Daemon(FakeHttpsServer(ContentGet("Many spiders")))
     server.start()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(120):
         await browser.open()
         pages = await asyncio.gather(
@@ -220,10 +222,10 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        page = arana.aio.page.Logged(
+        page = Logged(
             await browser.page("https://www.example.com"), hours, console
         )
         before = datetime.now(zone).strftime("%H")
@@ -238,7 +240,7 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
 async def test_async_retry_opens_again_until_it_succeeds() -> None:
     success_ok = 200
     failures = random.randint(1, 5)
-    page = arana.aio.page.Retry(
+    page = Retry(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -256,7 +258,7 @@ async def test_async_retry_opens_again_until_it_succeeds() -> None:
 async def test_async_retry_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
-    page = arana.aio.page.Retry(
+    page = Retry(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,

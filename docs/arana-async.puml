@@ -47,11 +47,16 @@ interface Pages {
     async page(url: str): Page
 }
 
-interface Browser {
+interface Navigator {
     async open(headless: bool = True): None
     async close(): None
     name(): str
     async page(url: str): Page
+}
+
+interface Engine {
+    async browser(playwright: Playwright, *, headless: bool): Browser
+    name(): str
 }
 
 interface Content {
@@ -77,11 +82,12 @@ class FingerprintedPages
 class "Logged" as LoggedPage
 class "Retry" as RetryPage
 
+class Async
 class Chromium
 class Firefox
 class Webkit
 class Headed
-class "Logged" as LoggedBrowser
+class Instrumented
 
 class ContentText
 class "Logged" as LoggedContent
@@ -103,11 +109,13 @@ Page <|.. RetryPage
 
 Pages <|.. FingerprintedPages
 
-Browser <|.. Chromium
-Browser <|.. Firefox
-Browser <|.. Webkit
-Browser <|.. LoggedBrowser
-Browser <|.. Headed
+Navigator <|.. Async
+
+Engine <|.. Chromium
+Engine <|.. Firefox
+Engine <|.. Webkit
+Navigator <|.. Instrumented
+Navigator <|.. Headed
 
 Content <|.. ContentText
 Content <|.. LoggedContent
@@ -117,16 +125,15 @@ Frame <.. Html
 Element <.. Html
 Response <.. Page
 PwPage <.. FingerprintedPages
-FingerprintedPages <.. Chromium
-FingerprintedPages <.. Firefox
-FingerprintedPages <.. Webkit
+FingerprintedPages <.. Async
+Engine <-- Async
 RandomWait <.. Page
 
 Response <.. Content
-Browser <-- RetryContent
+Navigator <-- RetryContent
 Html <-- Response
 
-Console <-- LoggedBrowser
+Console <-- Instrumented
 Console <-- LoggedPage
 Console <-- LoggedContent
 

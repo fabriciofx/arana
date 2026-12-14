@@ -4,15 +4,15 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from typing import final
 
-from playwright.async_api import Browser as Rocket
-from playwright.async_api import Playwright, async_playwright
+from playwright.async_api import Browser, Playwright, async_playwright
 
 import arana.aio.page
+from arana.aio.engine import Engine
 from arana.aio.page import FingerprintedPages, Page
 from arana.console import Console, StdConsole
 
 
-class Browser(ABC):
+class Navigator(ABC):
     """Web browser driven without blocking.
 
     +----------------------------------------------------------+
@@ -40,109 +40,43 @@ class Browser(ABC):
 
 
 @final
-class Chromium(Browser):
-    """Chromium browser driven without blocking.
+class Async(Navigator):
+    """Browser driven by the asynchronous Playwright API.
 
     +-----------------------------------------------------------+
-    | A Chromium instance launched by the Playwright async API, |
-    | owning every page it creates and closing them with it.    |
+    | A browser of a given engine, launched without blocking by |
+    | Playwright, that owns every page it creates and closes    |
+    | them with itself.                                         |
     +-----------------------------------------------------------+
     """
 
-    def __init__(self) -> None:
+    def __init__(self, engine: Engine) -> None:
+        self.__engine = engine
         self.__pages: list[Page] = []
 
     async def open(self, *, headless: bool = True) -> None:
         self.__playwright: Playwright = await async_playwright().start()
-        self.__rocket: Rocket = await self.__playwright.chromium.launch(
-            headless=headless
+        self.__browser: Browser = await self.__engine.browser(
+            self.__playwright, headless=headless
         )
 
     async def close(self) -> None:
         for page in self.__pages:
             await page.close()
-        await self.__rocket.close()
+        await self.__browser.close()
         await self.__playwright.stop()
 
     def name(self) -> str:
-        return "Chromium"
+        return self.__engine.name()
 
     async def page(self, url: str) -> Page:
-        page = await FingerprintedPages(self.__rocket).page(url)
+        page = await FingerprintedPages(self.__browser).page(url)
         self.__pages.append(page)
         return page
 
 
 @final
-class Firefox(Browser):
-    """Firefox browser driven without blocking.
-
-    +----------------------------------------------------------+
-    | A Firefox instance launched by the Playwright async API, |
-    | owning every page it creates and closing them with it.   |
-    +----------------------------------------------------------+
-    """
-
-    def __init__(self) -> None:
-        self.__pages: list[Page] = []
-
-    async def open(self, *, headless: bool = True) -> None:
-        self.__playwright: Playwright = await async_playwright().start()
-        self.__rocket: Rocket = await self.__playwright.firefox.launch(
-            headless=headless
-        )
-
-    async def close(self) -> None:
-        for page in self.__pages:
-            await page.close()
-        await self.__rocket.close()
-        await self.__playwright.stop()
-
-    def name(self) -> str:
-        return "Firefox"
-
-    async def page(self, url: str) -> Page:
-        page = await FingerprintedPages(self.__rocket).page(url)
-        self.__pages.append(page)
-        return page
-
-
-@final
-class Webkit(Browser):
-    """Webkit browser driven without blocking.
-
-    +---------------------------------------------------------+
-    | A Webkit instance launched by the Playwright async API, |
-    | owning every page it creates and closing them with it.  |
-    +---------------------------------------------------------+
-    """
-
-    def __init__(self) -> None:
-        self.__pages: list[Page] = []
-
-    async def open(self, *, headless: bool = True) -> None:
-        self.__playwright: Playwright = await async_playwright().start()
-        self.__rocket: Rocket = await self.__playwright.webkit.launch(
-            headless=headless
-        )
-
-    async def close(self) -> None:
-        for page in self.__pages:
-            await page.close()
-        await self.__rocket.close()
-        await self.__playwright.stop()
-
-    def name(self) -> str:
-        return "Webkit"
-
-    async def page(self, url: str) -> Page:
-        page = await FingerprintedPages(self.__rocket).page(url)
-        self.__pages.append(page)
-        return page
-
-
-@final
-class Logged(Browser):
+class Instrumented(Navigator):
     """Asynchronous browser that reports what it does.
 
     +---------------------------------------------------------+
@@ -154,7 +88,7 @@ class Logged(Browser):
 
     def __init__(
         self,
-        browser: Browser,
+        browser: Navigator,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -191,7 +125,7 @@ class Logged(Browser):
 
 
 @final
-class Headed(Browser):
+class Headed(Navigator):
     """Asynchronous browser with a visible window.
 
     +----------------------------------------------------------+
@@ -200,7 +134,7 @@ class Headed(Browser):
     +----------------------------------------------------------+
     """
 
-    def __init__(self, browser: Browser) -> None:
+    def __init__(self, browser: Navigator) -> None:
         self.__origin = browser
 
     async def open(self, *, headless: bool = True) -> None:

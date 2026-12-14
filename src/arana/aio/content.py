@@ -5,7 +5,7 @@ from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
-from arana.aio.browser import Browser
+from arana.aio.navigator import Navigator
 from arana.aio.response import Response
 from arana.aio.rndm import RandomWait
 from arana.console import Console, StdConsole
@@ -97,7 +97,7 @@ class Retry(Content):
     def __init__(
         self,
         content: Content,
-        browser: Browser,
+        browser: Navigator,
         random_wait: RandomWait = RandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:

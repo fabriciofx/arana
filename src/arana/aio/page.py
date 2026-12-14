@@ -7,7 +7,7 @@ from typing import final
 
 from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import AsyncNewContext
-from playwright.async_api import Browser as Rocket
+from playwright.async_api import Browser
 from playwright.async_api import BrowserContext as Session
 from playwright.async_api import Error as Failure
 from playwright.async_api import Page as Pwpg
@@ -143,12 +143,12 @@ class FingerprintedPages(Pages):
     +-----------------------------------------------------------+
     """
 
-    def __init__(self, rocket: Rocket) -> None:
-        self.__rocket = rocket
+    def __init__(self, browser: Browser) -> None:
+        self.__browser = browser
 
     async def page(self, url: str) -> Page:
         session = await AsyncNewContext(
-            self.__rocket,
+            self.__browser,
             fingerprint=FingerprintGenerator().generate(
                 browser=("chrome", "firefox", "safari", "edge"),
                 os=("windows", "macos", "linux"),

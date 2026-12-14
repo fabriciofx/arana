@@ -13,9 +13,10 @@ from fake_https_server.request import ContentGet, Request
 from fake_https_server.retries import Retries, SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
-from arana.aio.browser import Browser, Chromium
 from arana.aio.content import Content, ContentText, Logged, Retry
+from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
+from arana.aio.navigator import Async, Navigator
 from arana.aio.page import Page
 from arana.aio.response import NotFoundResponse, PwResponse, Response
 from arana.aio.rndm import RandomWait
@@ -78,7 +79,7 @@ class TrackedPage(Page):
 
 
 @final
-class TrackedBrowser(Browser):
+class TrackedNavigator(Navigator):
     """Browser that tracks the pages it creates.
 
     +----------------------------------------------------------+
@@ -132,7 +133,7 @@ async def test_async_refine_reads_body_text() -> None:
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         page = await browser.page(url)
@@ -150,7 +151,7 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         page = await browser.page(url)
@@ -170,7 +171,7 @@ async def test_async_retry_refines_again_from_a_new_page() -> None:
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         result = await Retry(
@@ -197,7 +198,7 @@ async def test_async_retry_refines_again_after_unavailable_answers() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         result = await Retry(
@@ -222,7 +223,7 @@ async def test_async_retry_gives_up_when_retries_run_out() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
         result = await Retry(
@@ -241,7 +242,7 @@ async def test_async_retry_closes_every_page_it_opens() -> None:
     closed: list[str] = []
     await Retry(
         BrokenContent(url),
-        TrackedBrowser(created, closed),
+        TrackedNavigator(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))

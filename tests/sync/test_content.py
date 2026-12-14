@@ -13,9 +13,10 @@ from fake_https_server.retries import Retries, SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
 from arana.console import FakeConsole
-from arana.sync.browser import Browser, Chromium
 from arana.sync.content import Content, ContentText, Logged, Retry
+from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
+from arana.sync.navigator import Navigator, Sync
 from arana.sync.page import Page
 from arana.sync.response import NotFoundResponse, PwResponse, Response
 from arana.sync.rndm import RandomWait
@@ -77,7 +78,7 @@ class TrackedPage(Page):
 
 
 @final
-class TrackedBrowser(Browser):
+class TrackedNavigator(Navigator):
     """Browser that tracks the pages it creates.
 
     +----------------------------------------------------------+
@@ -129,7 +130,7 @@ class BrokenContent(Content):
 def test_refine() -> None:
     success_ok = 200
     text = "It works!"
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
@@ -149,7 +150,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
@@ -181,7 +182,7 @@ def test_retry_refines_again_after_unavailable_answers() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     result = Retry(ContentText(url), browser, RandomWait(0, 0), 5).refine(
         NotFoundResponse(url)
@@ -205,7 +206,7 @@ def test_retry_gives_up_when_retries_run_out() -> None:
     )
     server.start()
     url = f"https://localhost:{server.port()}"
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     result = Retry(ContentText(url), browser, RandomWait(0, 0), retries).refine(
         NotFoundResponse(url)
@@ -223,7 +224,7 @@ def test_retry_closes_every_page_it_opens() -> None:
     closed: list[str] = []
     Retry(
         BrokenContent(url),
-        TrackedBrowser(created, closed),
+        TrackedNavigator(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))

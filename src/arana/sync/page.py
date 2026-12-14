@@ -7,7 +7,7 @@ from typing import final
 
 from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import NewContext
-from playwright.sync_api import Browser as Rocket
+from playwright.sync_api import Browser
 from playwright.sync_api import Error as Failure
 from playwright.sync_api import TimeoutError as Timeout
 
@@ -46,10 +46,10 @@ class Page(ABC):
 
 @final
 class PwPage(Page):
-    def __init__(self, rocket: Rocket, url: str) -> None:
+    def __init__(self, browser: Browser, url: str) -> None:
         self.__fingerprints = FingerprintGenerator()
         self.__session = NewContext(
-            rocket,
+            browser,
             fingerprint=self.__fingerprints.generate(
                 browser=("chrome", "firefox", "safari", "edge"),
                 os=("windows", "macos", "linux"),

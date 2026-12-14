@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
 from arana.console import Console, StdConsole
-from arana.sync.browser import Browser
+from arana.sync.navigator import Navigator
 from arana.sync.response import Response
 from arana.sync.rndm import RandomWait
 
@@ -64,7 +64,7 @@ class Retry(Content):
     def __init__(
         self,
         content: Content,
-        browser: Browser,
+        browser: Navigator,
         random_wait: RandomWait = RandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:

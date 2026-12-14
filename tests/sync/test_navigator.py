@@ -5,30 +5,31 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from arana.console import FakeConsole
-from arana.sync.browser import Chromium, Firefox, Logged, Webkit
+from arana.sync.engine import Chromium, Firefox, Webkit
+from arana.sync.navigator import Instrumented, Sync
 
 
 def test_chromium() -> None:
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     browser.close()
 
 
 def test_firefox() -> None:
-    browser = Firefox()
+    browser = Sync(Firefox())
     browser.open()
     browser.close()
 
 
 def test_webkit() -> None:
-    browser = Webkit()
+    browser = Sync(Webkit())
     browser.open()
     browser.close()
 
 
 def test_logged() -> None:
     console = FakeConsole()
-    browser = Logged(Chromium(), console=console)
+    browser = Instrumented(Sync(Chromium()), console=console)
     browser.open()
     browser.close()
     assert re.search(
@@ -45,11 +46,11 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Logged(Chromium(), hours, console)
+    browser = Instrumented(Sync(Chromium()), hours, console)
     before = datetime.now(zone).strftime("%H")
     browser.open()
     browser.close()
     after = datetime.now(zone).strftime("%H")
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
-        f"Logged browser ignored the {hours} hours timezone offset"
+        f"Instrumented navigator ignored the {hours} hours timezone offset"
     )

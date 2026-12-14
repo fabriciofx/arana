@@ -41,11 +41,16 @@ interface Page {
     scroll(random_wait: RandomWait): bool
 }
 
-interface Browser {
+interface Navigator {
     open(headless: bool = True): None
     close(): None
     name(): str
     page(url: str): Page
+}
+
+interface Engine {
+    browser(playwright: Playwright, *, headless: bool): Browser
+    name(): str
 }
 
 interface Config {
@@ -88,11 +93,12 @@ class PwPage
 class "Logged" as LoggedPage
 class "Retry" as RetryPage
 
+class Sync
 class Chromium
 class Firefox
 class Webkit
 class Headed
-class "Logged" as LoggedBrowser
+class Instrumented
 
 class FileConfig
 class FakeConfig
@@ -116,11 +122,13 @@ Page <|.. PwPage
 Page <|.. LoggedPage
 Page <|.. RetryPage
 
-Browser <|.. Chromium
-Browser <|.. Firefox
-Browser <|.. Webkit
-Browser <|.. LoggedBrowser
-Browser <|.. Headed
+Navigator <|.. Sync
+
+Engine <|.. Chromium
+Engine <|.. Firefox
+Engine <|.. Webkit
+Navigator <|.. Instrumented
+Navigator <|.. Headed
 
 Config <|.. FileConfig
 Config <|.. FakeConfig
@@ -135,15 +143,17 @@ Content <|.. RetryContent
 Frame <.. Html
 Element <.. Html
 Response <.. Page
-Page <.. Browser
+Page <.. Navigator
 RandomWait <.. Page
 RandomInt <.. Page
 
 Response <.. Content
 Html <-- Response
 
-Console <-- LoggedBrowser
+Console <-- Instrumented
 Console <-- LoggedPage
 Console <-- LoggedContent
+
+Engine <-- Sync
 
 @enduml

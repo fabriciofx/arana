@@ -8,10 +8,11 @@ from playwright.sync_api import sync_playwright
 
 import arana.sync.page
 from arana.console import Console, StdConsole
+from arana.sync.engine import Engine
 from arana.sync.page import Page, PwPage
 
 
-class Browser(ABC):
+class Navigator(ABC):
     @abstractmethod
     def open(self, *, headless: bool = True) -> None:
         pass
@@ -30,82 +31,45 @@ class Browser(ABC):
 
 
 @final
-class Chromium(Browser):
-    def __init__(self) -> None:
+class Sync(Navigator):
+    """Browser driven by the synchronous Playwright API.
+
+    +-----------------------------------------------------------+
+    | A browser of a given engine, launched by Playwright, that |
+    | owns every page it creates and closes them with itself.   |
+    +-----------------------------------------------------------+
+    """
+
+    def __init__(self, engine: Engine) -> None:
+        self.__engine = engine
         self.__playwright = sync_playwright().start()
         self.__pages: list[Page] = []
 
     def open(self, *, headless: bool = True) -> None:
-        self.__rocket = self.__playwright.chromium.launch(headless=headless)
+        self.__browser = self.__engine.browser(
+            self.__playwright, headless=headless
+        )
 
     def close(self) -> None:
         for page in self.__pages:
             page.close()
-        self.__rocket.close()
+        self.__browser.close()
         self.__playwright.stop()
 
     def name(self) -> str:
-        return "Chromium"
+        return self.__engine.name()
 
     def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
+        page = PwPage(self.__browser, url)
         self.__pages.append(page)
         return page
 
 
 @final
-class Firefox(Browser):
-    def __init__(self) -> None:
-        self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
-
-    def open(self, *, headless: bool = True) -> None:
-        self.__rocket = self.__playwright.firefox.launch(headless=headless)
-
-    def close(self) -> None:
-        for page in self.__pages:
-            page.close()
-        self.__rocket.close()
-        self.__playwright.stop()
-
-    def name(self) -> str:
-        return "Firefox"
-
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
-        self.__pages.append(page)
-        return page
-
-
-@final
-class Webkit(Browser):
-    def __init__(self) -> None:
-        self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
-
-    def open(self, *, headless: bool = True) -> None:
-        self.__rocket = self.__playwright.webkit.launch(headless=headless)
-
-    def close(self) -> None:
-        for page in self.__pages:
-            page.close()
-        self.__rocket.close()
-        self.__playwright.stop()
-
-    def name(self) -> str:
-        return "Webkit"
-
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
-        self.__pages.append(page)
-        return page
-
-
-@final
-class Logged(Browser):
+class Instrumented(Navigator):
     def __init__(
         self,
-        browser: Browser,
+        browser: Navigator,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -142,8 +106,8 @@ class Logged(Browser):
 
 
 @final
-class Headed(Browser):
-    def __init__(self, browser: Browser) -> None:
+class Headed(Navigator):
+    def __init__(self, browser: Navigator) -> None:
         self.__origin = browser
 
     def open(self, *, headless: bool = True) -> None:

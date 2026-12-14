@@ -12,12 +12,11 @@ from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.retries import SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
-import arana.sync.browser
-import arana.sync.page
 from arana.console import FakeConsole
-from arana.sync.browser import Chromium
+from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
-from arana.sync.page import Page
+from arana.sync.navigator import Sync
+from arana.sync.page import Logged, Page, Retry
 from arana.sync.response import PwResponse, Response
 from arana.sync.rndm import RandomWait
 
@@ -61,7 +60,7 @@ class FlakyPage(Page):
 
 def test_url() -> None:
     url = "https://www.example.com"
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     page = browser.page(url)
     assert page.url() == url
@@ -69,7 +68,7 @@ def test_url() -> None:
 
 
 def test_not_open() -> None:
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     page = browser.page("https://www.example.com")
     page.close()
@@ -81,7 +80,7 @@ def test_scroll() -> None:
     server = Daemon(
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/warehouses/rent/"
@@ -102,7 +101,7 @@ def test_logged() -> None:
         )
     )
     console = FakeConsole()
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     server.start()
     port = server.port()
@@ -110,7 +109,7 @@ def test_logged() -> None:
         f"https://localhost:{port}/property/warehouse-for-rent-with-kitchen"
         f"-and-garden-250m2-id-2743779110/"
     )
-    page = arana.sync.page.Logged(browser.page(url), console=console)
+    page = Logged(browser.page(url), console=console)
     page.open()
     page.close()
     browser.close()
@@ -138,11 +137,11 @@ def test_retry() -> None:
             )
         )
     )
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = arana.sync.page.Retry(browser.page(url))
+    page = Retry(browser.page(url))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -166,11 +165,11 @@ def test_retry_logged() -> None:
             )
         )
     )
-    browser = arana.sync.browser.Logged(Chromium())
+    browser = Sync(Chromium())
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = arana.sync.page.Retry(browser.page(url))
+    page = Retry(Logged(browser.page(url), console=FakeConsole()))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -187,11 +186,9 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
-    page = arana.sync.page.Logged(
-        browser.page("https://www.example.com"), hours, console
-    )
+    page = Logged(browser.page("https://www.example.com"), hours, console)
     before = datetime.now(zone).strftime("%H")
     page.close()
     after = datetime.now(zone).strftime("%H")
@@ -214,9 +211,9 @@ def test_retry_recovers_without_waiting() -> None:
         )
     )
     server.start()
-    browser = Chromium()
+    browser = Sync(Chromium())
     browser.open()
-    page = arana.sync.page.Retry(
+    page = Retry(
         browser.page(f"https://localhost:{server.port()}/"),
         RandomWait(0, 0),
         5,
@@ -230,7 +227,7 @@ def test_retry_recovers_without_waiting() -> None:
 def test_retry_opens_again_until_it_succeeds() -> None:
     success_ok = 200
     failures = random.randint(1, 5)
-    page = arana.sync.page.Retry(
+    page = Retry(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -248,7 +245,7 @@ def test_retry_opens_again_until_it_succeeds() -> None:
 def test_retry_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
-    page = arana.sync.page.Retry(
+    page = Retry(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
