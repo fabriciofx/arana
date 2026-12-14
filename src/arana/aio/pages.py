@@ -35,16 +35,21 @@ class FingerprintedPages(Pages):
     +-----------------------------------------------------------+
     """
 
-    def __init__(self, browser: Browser) -> None:
+    def __init__(
+        self,
+        browser: Browser,
+        fingerprints: FingerprintGenerator = FingerprintGenerator(
+            browser=("chrome", "firefox", "safari", "edge"),
+            os=("windows", "macos", "linux"),
+        ),
+    ) -> None:
         self.__browser = browser
+        self.__fingerprints = fingerprints
 
     async def page(self, url: str) -> Page:
         session = await AsyncNewContext(
             self.__browser,
-            fingerprint=FingerprintGenerator().generate(
-                browser=("chrome", "firefox", "safari", "edge"),
-                os=("windows", "macos", "linux"),
-            ),
+            fingerprint=self.__fingerprints.generate(),
             ignore_https_errors=True,
         )
         return PwPage(session, await session.new_page(), url)

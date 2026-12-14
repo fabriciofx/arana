@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
+import random
+from pathlib import Path
 from typing import Any
 
 from arana.config import FakeConfig, FileConfig
@@ -21,4 +23,13 @@ def test_fake_config_keeps_saved_data() -> None:
 def test_file_config_defaults_to_arana_rc() -> None:
     assert str(FileConfig()) == ".aranarc", (
         "FileConfig does not default to the .aranarc file"
+    )
+
+
+def test_file_config_keeps_saved_data_in_its_file(tmp_path: Path) -> None:
+    path = tmp_path / f"{random.randint(1, 99999)}.json"
+    data: dict[str, Any] = {"page": random.randint(1, 999), "site": "Teia"}
+    FileConfig(path).save(data)
+    assert FileConfig(path).load() == data, (
+        "FileConfig did not load back the data it saved"
     )

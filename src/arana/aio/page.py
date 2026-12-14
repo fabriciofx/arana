@@ -62,10 +62,17 @@ class PwPage(Page):
     +---------------------------------------------------------+
     """
 
-    def __init__(self, session: Session, pwpg: Pwpg, url: str) -> None:
+    def __init__(
+        self,
+        session: Session,
+        pwpg: Pwpg,
+        url: str,
+        random_int: RandomInt = RandomInt(),
+    ) -> None:
         self.__session = session
         self.__pwpg = pwpg
         self.__url = url
+        self.__random_int = random_int
 
     def url(self) -> str:
         return self.__url
@@ -95,7 +102,6 @@ class PwPage(Page):
         return None
 
     async def scroll(self, random_wait: RandomWait) -> bool:
-        random_int = RandomInt()
         height = await self.__pwpg.evaluate(
             "window.document.documentElement.scrollHeight"
         )
@@ -103,7 +109,7 @@ class PwPage(Page):
         previous = 0
         while previous < height:
             while pixels <= height:
-                pixels += random_int.value(200, 600)
+                pixels += self.__random_int.value(200, 600)
                 await self.__pwpg.evaluate(
                     f"() => window.scrollTo(0, {pixels}, {{ behavior: 'smooth' }})"
                 )

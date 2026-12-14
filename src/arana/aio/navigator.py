@@ -6,6 +6,7 @@ from typing import final
 from playwright.async_api import async_playwright
 
 from arana.aio.engine import Engine
+from arana.aio.pages import FingerprintedPages
 from arana.aio.session import PwSession, Session, Traced
 from arana.console import Console, StdConsole
 from arana.timestamp import Timestamp, ZonedTimestamp
@@ -45,10 +46,8 @@ class Async(Navigator):
 
     async def session(self, *, headless: bool = True) -> Session:
         playwright = await async_playwright().start()
-        return PwSession(
-            playwright,
-            await self.__engine.browser(playwright, headless=headless),
-        )
+        browser = await self.__engine.browser(playwright, headless=headless)
+        return PwSession(playwright, browser, FingerprintedPages(browser))
 
     def name(self) -> str:
         return self.__engine.name()

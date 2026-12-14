@@ -139,7 +139,8 @@ Page <|.. PwPage
 
 Pages <|.. FingerprintedPages
 PwPage <.. FingerprintedPages
-FingerprintedPages <.. PwSession
+Pages <-- PwSession
+FingerprintedPages <.. Sync
 Page <|.. LoggedPage
 Page <|.. RetriedPage
 

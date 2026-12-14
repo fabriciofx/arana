@@ -60,15 +60,15 @@ class FileConfig(Config):
     +------------------------------------------------------------+
     """
 
-    def __init__(self, filename: str = ".aranarc") -> None:
+    def __init__(self, path: Path = Path(".aranarc")) -> None:
         """Initialize settings stored in a JSON file.
 
         Args:
-            filename (str, optional): The path of the JSON file. Defaults to
+            path (Path, optional): The path of the JSON file. Defaults to
             '.aranarc'.
 
         """
-        self.__filename = filename
+        self.__path = path
 
     def load(self) -> dict[str, Any]:
         """Load the settings.
@@ -77,7 +77,7 @@ class FileConfig(Config):
             dict[str, Any]: the settings as a dictionary
 
         """
-        return json.loads(Path(self.__filename).read_text(encoding="utf-8"))
+        return json.loads(self.__path.read_text(encoding="utf-8"))
 
     def save(self, data: dict[str, Any]) -> None:
         """Save the settings as JSON in the file, creating or overwriting it.
@@ -86,7 +86,7 @@ class FileConfig(Config):
             data: the settings as a dictionary
 
         """
-        Path(self.__filename).write_text(
+        self.__path.write_text(
             json.dumps(data, ensure_ascii=False), encoding="utf-8"
         )
 
@@ -97,7 +97,7 @@ class FileConfig(Config):
             str: the path of the JSON file
 
         """
-        return self.__filename
+        return str(self.__path)
 
 
 @final

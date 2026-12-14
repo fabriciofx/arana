@@ -7,7 +7,7 @@ from playwright.sync_api import Browser, Playwright
 
 from arana.console import Console, StdConsole
 from arana.sync.page import Logged, Page
-from arana.sync.pages import FingerprintedPages
+from arana.sync.pages import Pages
 from arana.timestamp import Timestamp, ZonedTimestamp
 
 
@@ -42,12 +42,15 @@ class PwSession(Session):
     +-------------------------------------------------------------+
     """
 
-    def __init__(self, playwright: Playwright, browser: Browser) -> None:
+    def __init__(
+        self, playwright: Playwright, browser: Browser, pages: Pages
+    ) -> None:
         self.__playwright = playwright
         self.__browser = browser
+        self.__pages = pages
 
     def page(self, url: str) -> Page:
-        return FingerprintedPages(self.__browser).page(url)
+        return self.__pages.page(url)
 
     def close(self) -> None:
         self.__browser.close()

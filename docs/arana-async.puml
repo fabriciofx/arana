@@ -134,7 +134,8 @@ Frame <.. Html
 Element <.. Html
 Response <.. Page
 PwPage <.. FingerprintedPages
-FingerprintedPages <.. PwSession
+Pages <-- PwSession
+FingerprintedPages <.. Async
 Session <.. Async
 Engine <-- Async
 RandomWait <.. Page
