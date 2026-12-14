@@ -249,8 +249,8 @@ browser.close()
 
 #### `arana.sync.page.Retry`
 
-Decorator that, when opening the page raises an exception, waits and reloads
-it until it succeeds or the retries run out. In this last case, it returns a
+Decorator that, when opening the page raises an exception, waits and opens it
+again until it succeeds or the retries run out. In this last case, it returns a
 `NotFoundResponse`.
 
 | Parameter     | Type         | Default            | Description     |

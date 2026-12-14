@@ -1,12 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
+from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from typing import final
 
 from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import NewContext
 from playwright.sync_api import Browser as Rocket
+from playwright.sync_api import Error as Failure
+from playwright.sync_api import TimeoutError as Timeout
 
 from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
@@ -62,8 +65,12 @@ class PwPage(Page):
         return self.__url
 
     def open(self) -> Response:
-        self.__pwpg.wait_for_load_state()
-        resp = self.__pwpg.goto(self.__url)
+        try:
+            resp = self.__pwpg.goto(self.__url)
+        except Failure:
+            with suppress(Timeout):
+                self.__pwpg.wait_for_event("load", timeout=1000)
+            raise
         if resp is not None:
             return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
         return NotFoundResponse(self.__url)
@@ -171,23 +178,13 @@ class Retry(Page):
         return self.__origin.url()
 
     def open(self) -> Response:
-        response: Response | None
-        try:
-            response = self.__origin.open()
-        except Exception:
-            response = None
-            retries = 1
-            while response is None and retries <= self.__max_retries:
-                self.__random_wait.run()
-                try:
-                    response = self.__origin.reload()
-                except Exception:
-                    retries += 1
-                    continue
-                break
-        if response is None:
-            return NotFoundResponse(self.url())
-        return response
+        for attempt in range(self.__max_retries + 1):
+            try:
+                return self.__origin.open()
+            except Exception:
+                if attempt < self.__max_retries:
+                    self.__random_wait.run()
+        return NotFoundResponse(self.url())
 
     def pause(self) -> None:
         self.__origin.pause()

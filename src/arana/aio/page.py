@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
+from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from typing import final
 
@@ -8,7 +9,9 @@ from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import AsyncNewContext
 from playwright.async_api import Browser as Rocket
 from playwright.async_api import BrowserContext as Session
+from playwright.async_api import Error as Failure
 from playwright.async_api import Page as Pwpg
+from playwright.async_api import TimeoutError as Timeout
 
 from arana.aio.html import PwHtml
 from arana.aio.response import NotFoundResponse, PwResponse, Response
@@ -71,8 +74,12 @@ class PwPage(Page):
         return self.__url
 
     async def open(self) -> Response:
-        await self.__pwpg.wait_for_load_state()
-        resp = await self.__pwpg.goto(self.__url)
+        try:
+            resp = await self.__pwpg.goto(self.__url)
+        except Failure:
+            with suppress(Timeout):
+                await self.__pwpg.wait_for_event("load", timeout=1000)
+            raise
         if resp is not None:
             return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
         return NotFoundResponse(self.__url)
@@ -218,11 +225,11 @@ class Logged(Page):
 class Retry(Page):
     """Asynchronous page that insists on opening.
 
-    +-----------------------------------------------------------+
-    | When opening fails, reloads the page it wraps after a     |
-    | random wait, up to a maximum of retries, answering 404 if |
-    | it never succeeds.                                        |
-    +-----------------------------------------------------------+
+    +-------------------------------------------------------------+
+    | When opening fails, opens the page it wraps again after a   |
+    | random wait, up to a maximum of retries, answering 404 if   |
+    | it never succeeds.                                          |
+    +-------------------------------------------------------------+
     """
 
     def __init__(
@@ -239,23 +246,13 @@ class Retry(Page):
         return self.__origin.url()
 
     async def open(self) -> Response:
-        response: Response | None
-        try:
-            response = await self.__origin.open()
-        except Exception:
-            response = None
-            retries = 1
-            while response is None and retries <= self.__max_retries:
-                await self.__random_wait.run()
-                try:
-                    response = await self.__origin.reload()
-                except Exception:
-                    retries += 1
-                    continue
-                break
-        if response is None:
-            return NotFoundResponse(self.url())
-        return response
+        for attempt in range(self.__max_retries + 1):
+            try:
+                return await self.__origin.open()
+            except Exception:
+                if attempt < self.__max_retries:
+                    await self.__random_wait.run()
+        return NotFoundResponse(self.url())
 
     async def pause(self) -> None:
         await self.__origin.pause()

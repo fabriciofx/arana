@@ -5,7 +5,9 @@ import itertools
 import random
 import re
 import threading
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
+from typing import final
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.retries import SyncRetries
@@ -14,8 +16,48 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 import arana.aio.browser
 import arana.aio.page
 from arana.aio.browser import Chromium
+from arana.aio.html import PlainHtml
+from arana.aio.page import Page
+from arana.aio.response import PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import FakeConsole
+
+
+@final
+class FlakyPage(Page):
+    """Page that fails to open a given number of times.
+
+    +------------------------------------------------------------+
+    | A page whose first openings fail, numbered by an injected  |
+    | counter, before it finally answers with a 200 response.    |
+    +------------------------------------------------------------+
+    """
+
+    def __init__(self, url: str, failures: int, count: Iterator[int]) -> None:
+        self.__url = url
+        self.__failures = failures
+        self.__count = count
+
+    def url(self) -> str:
+        return self.__url
+
+    async def open(self) -> Response:
+        if next(self.__count) < self.__failures:
+            msg = f"FlakyPage failed to open '{self.__url}'"
+            raise ConnectionError(msg)
+        return PwResponse(200, PlainHtml("<html></html>"), self.__url)
+
+    async def pause(self) -> None:
+        pass
+
+    async def close(self) -> None:
+        pass
+
+    async def reload(self) -> Response | None:
+        return None
+
+    async def scroll(self, random_wait: RandomWait) -> bool:
+        return True
 
 
 async def test_async_page_keeps_url() -> None:
@@ -94,7 +136,7 @@ async def test_async_logged_page_logs_open_and_close() -> None:
     ), "Logged page did not log its opening and closing"
 
 
-async def test_async_retry_recovers_from_failures() -> None:
+async def test_async_retry_recovers_without_waiting() -> None:
     msg = f"Retry {random.randint(1, 99999)}"
     server = Daemon(
         FakeHttpsServer(
@@ -112,7 +154,7 @@ async def test_async_retry_recovers_from_failures() -> None:
         await browser.open()
         page = arana.aio.page.Retry(
             await browser.page(f"https://localhost:{server.port()}/"),
-            RandomWait(1, 1),
+            RandomWait(0, 0),
             5,
         )
         response = await page.open()
@@ -190,4 +232,40 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
         await browser.close()
     assert re.match(rf"\[({before}|{after}):", console.stderr()), (
         f"Logged page ignored the {hours} hours timezone offset"
+    )
+
+
+async def test_async_retry_opens_again_until_it_succeeds() -> None:
+    success_ok = 200
+    failures = random.randint(1, 5)
+    page = arana.aio.page.Retry(
+        FlakyPage(
+            f"https://localhost/{random.randint(1, 99999)}",
+            failures,
+            itertools.count(),
+        ),
+        RandomWait(0, 0),
+        failures,
+    )
+    response = await page.open()
+    assert response.status() == success_ok, (
+        f"Retry page gave up before its {failures} retries were spent"
+    )
+
+
+async def test_async_retry_gives_up_when_retries_run_out() -> None:
+    not_found = 404
+    failures = random.randint(2, 5)
+    page = arana.aio.page.Retry(
+        FlakyPage(
+            f"https://localhost/{random.randint(1, 99999)}",
+            failures,
+            itertools.count(),
+        ),
+        RandomWait(0, 0),
+        failures - 1,
+    )
+    response = await page.open()
+    assert response.status() == not_found, (
+        f"Retry page kept opening after its {failures - 1} retries"
     )
