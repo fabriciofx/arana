@@ -3,128 +3,128 @@
 skinparam classAttributeIconSize 0
 hide empty members
 
-interface AsyncElement {
+interface Element {
     async text(): str
     async texts(): list[str]
     async visible(): bool
     async click(): None
     async count(): int
-    nth(index: int): AsyncElement
+    nth(index: int): Element
     async attribute(name: str): str
 }
 
-interface AsyncFrame {
-    element(selector: str, *, has_text: str): AsyncElement
-    by_role(role: str, *, name: str): AsyncElement
-    by_test_id(test_id: str): AsyncElement
+interface Frame {
+    element(selector: str, *, has_text: str): Element
+    by_role(role: str, *, name: str): Element
+    by_test_id(test_id: str): Element
 }
 
-interface AsyncHtml {
-    element(selector: str, *, has_text: str): AsyncElement
-    by_role(role: str, *, name: str): AsyncElement
-    by_test_id(test_id: str): AsyncElement
+interface Html {
+    element(selector: str, *, has_text: str): Element
+    by_role(role: str, *, name: str): Element
+    by_test_id(test_id: str): Element
     async content(): str
     async evaluate(expression: str): Any
-    frame(selector: str): AsyncFrame
+    frame(selector: str): Frame
 }
 
-interface AsyncResponse {
+interface Response {
     status(): int
-    html(): AsyncHtml
+    html(): Html
     url(): str
 }
 
-interface AsyncPage {
+interface Page {
     url(): str
-    async open(): AsyncResponse
+    async open(): Response
     async pause(): None
     async close(): None
-    async reload(): AsyncResponse
-    async scroll(random_wait: AsyncRandomWait): bool
+    async reload(): Response
+    async scroll(random_wait: RandomWait): bool
 }
 
-interface AsyncPages {
-    async page(url: str): AsyncPage
+interface Pages {
+    async page(url: str): Page
 }
 
-interface AsyncBrowser {
+interface Browser {
     async open(headless: bool = True): None
     async close(): None
     name(): str
-    async page(url: str): AsyncPage
+    async page(url: str): Page
 }
 
-interface AsyncContent {
+interface Content {
     url(): str
-    async refine(response: AsyncResponse): dict[str, Any]
+    async refine(response: Response): dict[str, Any]
 }
 
 interface Console
 
-class AsyncRandomWait {
+class RandomWait {
     async run(): None
 }
 
-class AsyncPwElement
-class AsyncPwFrame
-class AsyncPwHtml
-class AsyncPlainHtml
-class AsyncPwResponse
-class AsyncNotFoundResponse
+class PwElement
+class PwFrame
+class PwHtml
+class PlainHtml
+class PwResponse
+class NotFoundResponse
 
-class AsyncPwPage
-class AsyncFingerprintedPages
-class "AsyncLogged" as LoggedPage
-class "AsyncRetry" as RetryPage
+class PwPage
+class FingerprintedPages
+class "Logged" as LoggedPage
+class "Retry" as RetryPage
 
-class AsyncChromium
-class AsyncFirefox
-class AsyncWebkit
-class AsyncHeaded
-class "AsyncLogged" as LoggedBrowser
+class Chromium
+class Firefox
+class Webkit
+class Headed
+class "Logged" as LoggedBrowser
 
-class AsyncContentText
-class "AsyncLogged" as LoggedContent
-class "AsyncRetry" as RetryContent
+class ContentText
+class "Logged" as LoggedContent
+class "Retry" as RetryContent
 
-AsyncElement <|.. AsyncPwElement
+Element <|.. PwElement
 
-AsyncFrame <|.. AsyncPwFrame
+Frame <|.. PwFrame
 
-AsyncHtml <|.. AsyncPwHtml
-AsyncHtml <|.. AsyncPlainHtml
+Html <|.. PwHtml
+Html <|.. PlainHtml
 
-AsyncResponse <|.. AsyncPwResponse
-AsyncResponse <|.. AsyncNotFoundResponse
+Response <|.. PwResponse
+Response <|.. NotFoundResponse
 
-AsyncPage <|.. AsyncPwPage
-AsyncPage <|.. LoggedPage
-AsyncPage <|.. RetryPage
+Page <|.. PwPage
+Page <|.. LoggedPage
+Page <|.. RetryPage
 
-AsyncPages <|.. AsyncFingerprintedPages
+Pages <|.. FingerprintedPages
 
-AsyncBrowser <|.. AsyncChromium
-AsyncBrowser <|.. AsyncFirefox
-AsyncBrowser <|.. AsyncWebkit
-AsyncBrowser <|.. LoggedBrowser
-AsyncBrowser <|.. AsyncHeaded
+Browser <|.. Chromium
+Browser <|.. Firefox
+Browser <|.. Webkit
+Browser <|.. LoggedBrowser
+Browser <|.. Headed
 
-AsyncContent <|.. AsyncContentText
-AsyncContent <|.. LoggedContent
-AsyncContent <|.. RetryContent
+Content <|.. ContentText
+Content <|.. LoggedContent
+Content <|.. RetryContent
 
-AsyncFrame <.. AsyncHtml
-AsyncElement <.. AsyncHtml
-AsyncResponse <.. AsyncPage
-AsyncPwPage <.. AsyncFingerprintedPages
-AsyncFingerprintedPages <.. AsyncChromium
-AsyncFingerprintedPages <.. AsyncFirefox
-AsyncFingerprintedPages <.. AsyncWebkit
-AsyncRandomWait <.. AsyncPage
+Frame <.. Html
+Element <.. Html
+Response <.. Page
+PwPage <.. FingerprintedPages
+FingerprintedPages <.. Chromium
+FingerprintedPages <.. Firefox
+FingerprintedPages <.. Webkit
+RandomWait <.. Page
 
-AsyncResponse <.. AsyncContent
-AsyncBrowser <-- RetryContent
-AsyncHtml <-- AsyncResponse
+Response <.. Content
+Browser <-- RetryContent
+Html <-- Response
 
 Console <-- LoggedBrowser
 Console <-- LoggedPage

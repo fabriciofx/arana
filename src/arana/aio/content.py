@@ -4,100 +4,13 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
-from arana.browser import AsyncBrowser, SyncBrowser
+from arana.aio.browser import Browser
+from arana.aio.response import Response
+from arana.aio.rndm import RandomWait
 from arana.console import Console, StdConsole
-from arana.response import AsyncResponse, SyncResponse
-from arana.rndm import AsyncRandomWait, SyncRandomWait
 
 
-class SyncContent(ABC):
-    @abstractmethod
-    def url(self) -> str:
-        pass
-
-    @abstractmethod
-    def refine(self, response: SyncResponse) -> dict[str, Any]:
-        pass
-
-
-@final
-class SyncContentText(SyncContent):
-    def __init__(self, url: str) -> None:
-        self.__url = url
-
-    def url(self) -> str:
-        return self.__url
-
-    def refine(self, response: SyncResponse) -> dict[str, Any]:
-        html = response.html()
-        text = html.evaluate("document.body.innerText")
-        return {"html": html, "text": text}
-
-
-@final
-class SyncLogged(SyncContent):
-    def __init__(
-        self,
-        content: SyncContent,
-        hours: int = -3,
-        console: Console = StdConsole(),
-    ) -> None:
-        self.__origin = content
-        self.__hours = hours
-        self.__console = console
-
-    def url(self) -> str:
-        return self.__origin.url()
-
-    def refine(self, response: SyncResponse) -> dict[str, Any]:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
-        self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
-        data = self.__origin.refine(response)
-        self.__console.logln("done.")
-        return data
-
-
-@final
-class SyncRetry(SyncContent):
-    def __init__(
-        self,
-        content: SyncContent,
-        browser: SyncBrowser,
-        random_wait: SyncRandomWait = SyncRandomWait(2, 3),
-        max_retries: int = 10,
-    ) -> None:
-        self.__origin = content
-        self.__browser = browser
-        self.__random_wait = random_wait
-        self.__max_retries = max_retries
-
-    def url(self) -> str:
-        return self.__origin.url()
-
-    def refine(self, response: SyncResponse) -> dict[str, Any]:
-        data: dict[str, Any] = {}
-        status_ok = 200
-        try:
-            data = self.__origin.refine(response)
-        except Exception:
-            retries = 1
-            while len(data) == 0 and retries <= self.__max_retries:
-                self.__random_wait.run()
-                try:
-                    page = self.__browser.page(self.__origin.url())
-                    resp = page.open()
-                    if resp.status() == status_ok:
-                        data = self.__origin.refine(resp)
-                    page.close()
-                except Exception:
-                    retries += 1
-                    continue
-                break
-        return data
-
-
-class AsyncContent(ABC):
+class Content(ABC):
     """Data extracted from a page without blocking.
 
     +----------------------------------------------------+
@@ -111,12 +24,12 @@ class AsyncContent(ABC):
         pass
 
     @abstractmethod
-    async def refine(self, response: AsyncResponse) -> dict[str, Any]:
+    async def refine(self, response: Response) -> dict[str, Any]:
         pass
 
 
 @final
-class AsyncContentText(AsyncContent):
+class ContentText(Content):
     """Visible text of a page.
 
     +-----------------------------------------------------+
@@ -131,14 +44,14 @@ class AsyncContentText(AsyncContent):
     def url(self) -> str:
         return self.__url
 
-    async def refine(self, response: AsyncResponse) -> dict[str, Any]:
+    async def refine(self, response: Response) -> dict[str, Any]:
         html = response.html()
         text = await html.evaluate("document.body.innerText")
         return {"html": html, "text": text}
 
 
 @final
-class AsyncLogged(AsyncContent):
+class Logged(Content):
     """Asynchronous content that reports its refining.
 
     +------------------------------------------------------+
@@ -149,7 +62,7 @@ class AsyncLogged(AsyncContent):
 
     def __init__(
         self,
-        content: AsyncContent,
+        content: Content,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -160,7 +73,7 @@ class AsyncLogged(AsyncContent):
     def url(self) -> str:
         return self.__origin.url()
 
-    async def refine(self, response: AsyncResponse) -> dict[str, Any]:
+    async def refine(self, response: Response) -> dict[str, Any]:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
@@ -170,7 +83,7 @@ class AsyncLogged(AsyncContent):
 
 
 @final
-class AsyncRetry(AsyncContent):
+class Retry(Content):
     """Asynchronous content that insists on being refined.
 
     +-------------------------------------------------------------+
@@ -182,9 +95,9 @@ class AsyncRetry(AsyncContent):
 
     def __init__(
         self,
-        content: AsyncContent,
-        browser: AsyncBrowser,
-        random_wait: AsyncRandomWait = AsyncRandomWait(2, 3),
+        content: Content,
+        browser: Browser,
+        random_wait: RandomWait = RandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:
         self.__origin = content
@@ -195,7 +108,7 @@ class AsyncRetry(AsyncContent):
     def url(self) -> str:
         return self.__origin.url()
 
-    async def refine(self, response: AsyncResponse) -> dict[str, Any]:
+    async def refine(self, response: Response) -> dict[str, Any]:
         data: dict[str, Any] = {}
         status_ok = 200
         try:

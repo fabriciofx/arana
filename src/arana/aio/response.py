@@ -3,56 +3,10 @@
 from abc import ABC, abstractmethod
 from typing import final
 
-from arana.html import AsyncHtml, AsyncPlainHtml, SyncHtml, SyncPlainHtml
+from arana.aio.html import Html, PlainHtml
 
 
-class SyncResponse(ABC):
-    @abstractmethod
-    def status(self) -> int:
-        pass
-
-    @abstractmethod
-    def html(self) -> SyncHtml:
-        pass
-
-    @abstractmethod
-    def url(self) -> str:
-        pass
-
-
-@final
-class SyncPwResponse(SyncResponse):
-    def __init__(self, status: int, html: SyncHtml, url: str) -> None:
-        self.__status = status
-        self.__html = html
-        self.__url = url
-
-    def status(self) -> int:
-        return self.__status
-
-    def html(self) -> SyncHtml:
-        return self.__html
-
-    def url(self) -> str:
-        return self.__url
-
-
-@final
-class SyncNotFoundResponse(SyncResponse):
-    def __init__(self, url: str) -> None:
-        self.__url = url
-
-    def status(self) -> int:
-        return 404
-
-    def html(self) -> SyncHtml:
-        return SyncPlainHtml("<html><body><h1>Not Found</h1></body></html>")
-
-    def url(self) -> str:
-        return self.__url
-
-
-class AsyncResponse(ABC):
+class Response(ABC):
     """Answer of a page opened without blocking.
 
     +--------------------------------------------------------+
@@ -66,7 +20,7 @@ class AsyncResponse(ABC):
         pass
 
     @abstractmethod
-    def html(self) -> AsyncHtml:
+    def html(self) -> Html:
         pass
 
     @abstractmethod
@@ -75,7 +29,7 @@ class AsyncResponse(ABC):
 
 
 @final
-class AsyncPwResponse(AsyncResponse):
+class PwResponse(Response):
     """Answer received by an asynchronous Playwright page.
 
     +-----------------------------------------------------+
@@ -84,7 +38,7 @@ class AsyncPwResponse(AsyncResponse):
     +-----------------------------------------------------+
     """
 
-    def __init__(self, status: int, html: AsyncHtml, url: str) -> None:
+    def __init__(self, status: int, html: Html, url: str) -> None:
         self.__status = status
         self.__html = html
         self.__url = url
@@ -92,7 +46,7 @@ class AsyncPwResponse(AsyncResponse):
     def status(self) -> int:
         return self.__status
 
-    def html(self) -> AsyncHtml:
+    def html(self) -> Html:
         return self.__html
 
     def url(self) -> str:
@@ -100,7 +54,7 @@ class AsyncPwResponse(AsyncResponse):
 
 
 @final
-class AsyncNotFoundResponse(AsyncResponse):
+class NotFoundResponse(Response):
     """Answer of a page that could not be reached.
 
     +-------------------------------------------------------+
@@ -115,8 +69,8 @@ class AsyncNotFoundResponse(AsyncResponse):
     def status(self) -> int:
         return 404
 
-    def html(self) -> AsyncHtml:
-        return AsyncPlainHtml("<html><body><h1>Not Found</h1></body></html>")
+    def html(self) -> Html:
+        return PlainHtml("<html><body><h1>Not Found</h1></body></html>")
 
     def url(self) -> str:
         return self.__url

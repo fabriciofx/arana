@@ -37,9 +37,9 @@ playwright install
 To access a web page using the Chromium browser:
 
 ```python
-from arana.browser import SyncChromium
+from arana.sync.browser import Chromium
 
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
 page = browser.page("https://example.com")
 response = page.open()
@@ -48,8 +48,8 @@ page.close()
 browser.close()
 ```
 
-To use Firefox or WebKit instead, replace `SyncChromium` with `SyncFirefox` or
-`SyncWebkit`.
+To use Firefox or WebKit instead, replace `Chromium` with `Firefox` or
+`Webkit`.
 
 ### Decorators
 
@@ -57,13 +57,13 @@ Behaviors are added by composing objects. For instance, to see the browser
 window, log every step and retry opening a page when it fails:
 
 ```python
-import arana.browser
-import arana.page
-from arana.browser import SyncChromium, SyncHeaded
+import arana.sync.browser
+import arana.sync.page
+from arana.sync.browser import Chromium, Headed
 
-browser = arana.browser.SyncLogged(SyncHeaded(SyncChromium()))
+browser = arana.sync.browser.Logged(Headed(Chromium()))
 browser.open()
-page = arana.page.SyncRetry(browser.page("https://example.com"))
+page = arana.sync.page.Retry(browser.page("https://example.com"))
 response = page.open()
 print(response.status())
 page.close()
@@ -72,27 +72,28 @@ browser.close()
 
 ### Async
 
-Every class that talks to the browser comes in two flavors in the same module:
-the synchronous one, prefixed with `Sync`, and the asynchronous one, prefixed
-with `Async`. Use the latter inside an `asyncio` event loop, where the
-synchronous API refuses to run, or to drive many pages at the same time:
+Arana has two packages with the same modules and class names: `arana.sync` and
+`arana.aio`. The package tells which flavor a class is
+(`arana.sync.browser.Chromium`, `arana.aio.browser.Chromium`). Use `arana.aio`
+inside an `asyncio` event loop, where the synchronous API refuses to run, or to
+drive many pages at the same time:
 
 ```python
 import asyncio
 
-import arana.page
-from arana.browser import AsyncChromium
+import arana.aio.page
+from arana.aio.browser import Chromium
 
 
 async def main() -> None:
-    browser = AsyncChromium()
+    browser = Chromium()
     await browser.open()
     pages = await asyncio.gather(
         browser.page("https://example.com"),
         browser.page("https://example.org"),
     )
     responses = await asyncio.gather(
-        *(arana.page.AsyncRetry(page).open() for page in pages)
+        *(arana.aio.page.Retry(page).open() for page in pages)
     )
     for response in responses:
         print(response.url(), response.status())
@@ -104,14 +105,17 @@ asyncio.run(main())
 
 ## API Reference
 
-Every module defines an interface (an abstract class) and one or more
-implementations. Decorators share the name of the interface they wrap, so it
-is better to import their modules (`import arana.page`) and use the qualified
-names (`arana.page.SyncLogged`, `arana.page.SyncRetry`) to avoid name clashes.
+Every module of `arana.sync` and `arana.aio` defines an interface (an abstract
+class) and one or more implementations. Decorators share the name across
+modules (`Logged` exists for browsers, pages and contents), so it is better to
+import their modules (`import arana.sync.page`) and use the qualified names
+(`arana.sync.page.Logged`, `arana.sync.page.Retry`) to avoid name clashes. The
+modules `arana.console`, `arana.config` and `arana.rndm` are shared by both
+packages.
 
-### `arana.browser`
+### `arana.sync.browser`
 
-#### `SyncBrowser`
+#### `Browser`
 
 Interface of a web browser.
 
@@ -120,55 +124,55 @@ Interface of a web browser.
 | `open(*, headless=True)` | Launch the browser, windowless if `headless`    |
 | `close()`                | Close every page created and the browser itself |
 | `name()`                 | The browser name                                |
-| `page(url)`              | A new `SyncPage` for `url`, not opened yet      |
+| `page(url)`              | A new `Page` for `url`, not opened yet          |
 
-#### `SyncChromium`, `SyncFirefox` and `SyncWebkit`
+#### `Chromium`, `Firefox` and `Webkit`
 
 Browsers driven by Playwright. They take no parameters.
 
 ```python
-from arana.browser import SyncFirefox
+from arana.sync.browser import Firefox
 
-browser = SyncFirefox()
+browser = Firefox()
 browser.open(headless=False)
 print(browser.name())
 browser.close()
 ```
 
-#### `SyncHeaded`
+#### `Headed`
 
 Decorator that always opens the browser with a visible window, ignoring the
 `headless` argument. Useful to watch what a scraper is doing.
 
-| Parameter | Type          | Description         |
-|-----------|---------------|---------------------|
-| `browser` | `SyncBrowser` | The browser to wrap |
+| Parameter | Type      | Description         |
+|-----------|-----------|---------------------|
+| `browser` | `Browser` | The browser to wrap |
 
 ```python
-from arana.browser import SyncChromium, SyncHeaded
+from arana.sync.browser import Chromium, Headed
 
-browser = SyncHeaded(SyncChromium())
+browser = Headed(Chromium())
 browser.open()
 browser.close()
 ```
 
-#### `arana.browser.SyncLogged`
+#### `arana.sync.browser.Logged`
 
 Decorator that logs, with a timestamp, when the browser opens, closes and
-creates a page. The pages it creates are wrapped in `arana.page.SyncLogged` with
-the same `hours` and `console`.
+creates a page. The pages it creates are wrapped in
+`arana.sync.page.Logged` with the same `hours` and `console`.
 
-| Parameter | Type          | Default        | Description                  |
-|-----------|---------------|----------------|------------------------------|
-| `browser` | `SyncBrowser` |                | The browser to wrap          |
-| `hours`   | `int`         | `-3`           | UTC offset of the timestamps |
-| `console` | `Console`     | `StdConsole()` | Where messages go            |
+| Parameter | Type      | Default        | Description                  |
+|-----------|-----------|----------------|------------------------------|
+| `browser` | `Browser` |                | The browser to wrap          |
+| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
+| `console` | `Console` | `StdConsole()` | Where messages go            |
 
 ```python
-import arana.browser
-from arana.browser import SyncChromium
+import arana.sync.browser
+from arana.sync.browser import Chromium
 
-browser = arana.browser.SyncLogged(SyncChromium(), hours=1)
+browser = arana.sync.browser.Logged(Chromium(), hours=1)
 browser.open()
 browser.close()
 ```
@@ -180,27 +184,27 @@ Output (in `stderr`):
 [14:02:11.912385] Closing browser Chromium... done.
 ```
 
-### `arana.page`
+### `arana.sync.page`
 
-#### `SyncPage`
+#### `Page`
 
 Interface of a web page.
 
-| Method                | Description                                     |
-|-----------------------|-------------------------------------------------|
-| `url()`               | The page URL                                    |
-| `open()`              | Navigate to the URL and return a `SyncResponse` |
-| `reload()`            | Reload and return a `SyncResponse`, or `None`   |
-| `scroll(random_wait)` | Scroll to the bottom, waiting between steps     |
-| `pause()`             | Block until the page is closed (debugging)      |
-| `close()`             | Close the page                                  |
+| Method                | Description                                 |
+|-----------------------|---------------------------------------------|
+| `url()`               | The page URL                                |
+| `open()`              | Navigate to the URL and return a `Response` |
+| `reload()`            | Reload and return a `Response`, or `None`   |
+| `scroll(random_wait)` | Scroll to the bottom, waiting between steps |
+| `pause()`             | Block until the page is closed (debugging)  |
+| `close()`             | Close the page                              |
 
-#### `SyncPwPage`
+#### `PwPage`
 
 Page driven by Playwright. Each page has its own browser context with a random
 fingerprint (browser, operating system, user agent, etc.), generated by
 [BrowserForge](https://github.com/daijro/browserforge). Usually it is created
-by `SyncBrowser.page()` rather than directly.
+by `Browser.page()` rather than directly.
 
 | Parameter | Type                          | Description          |
 |-----------|-------------------------------|----------------------|
@@ -208,94 +212,94 @@ by `SyncBrowser.page()` rather than directly.
 | `url`     | `str`                         | The page URL         |
 
 ```python
-from arana.browser import SyncChromium
-from arana.rndm import SyncRandomWait
+from arana.sync.browser import Chromium
+from arana.sync.rndm import RandomWait
 
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
 page = browser.page("https://example.com")
 page.open()
-page.scroll(SyncRandomWait(1, 2))
+page.scroll(RandomWait(1, 2))
 page.close()
 browser.close()
 ```
 
-#### `arana.page.SyncLogged`
+#### `arana.sync.page.Logged`
 
 Decorator that logs, with a timestamp, when the page opens, reloads, scrolls,
 pauses and closes.
 
-| Parameter | Type       | Default        | Description                  |
-|-----------|------------|----------------|------------------------------|
-| `page`    | `SyncPage` |                | The page to wrap             |
-| `hours`   | `int`      | `-3`           | UTC offset of the timestamps |
-| `console` | `Console`  | `StdConsole()` | Where messages go            |
+| Parameter | Type      | Default        | Description                  |
+|-----------|-----------|----------------|------------------------------|
+| `page`    | `Page`    |                | The page to wrap             |
+| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
+| `console` | `Console` | `StdConsole()` | Where messages go            |
 
 ```python
-import arana.page
-from arana.browser import SyncChromium
+import arana.sync.page
+from arana.sync.browser import Chromium
 
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
-page = arana.page.SyncLogged(browser.page("https://example.com"), hours=0)
+page = arana.sync.page.Logged(browser.page("https://example.com"), hours=0)
 page.open()
 page.close()
 browser.close()
 ```
 
-#### `arana.page.SyncRetry`
+#### `arana.sync.page.Retry`
 
 Decorator that, when opening the page raises an exception, waits and reloads
 it until it succeeds or the retries run out. In this last case, it returns a
-`SyncNotFoundResponse`.
+`NotFoundResponse`.
 
-| Parameter     | Type             | Default                | Description     |
-|---------------|------------------|------------------------|-----------------|
-| `page`        | `SyncPage`       |                        | Page to wrap    |
-| `random_wait` | `SyncRandomWait` | `SyncRandomWait(2, 3)` | Wait per retry  |
-| `max_retries` | `int`            | `10`                   | Maximum retries |
+| Parameter     | Type         | Default            | Description     |
+|---------------|--------------|--------------------|-----------------|
+| `page`        | `Page`       |                    | Page to wrap    |
+| `random_wait` | `RandomWait` | `RandomWait(2, 3)` | Wait per retry  |
+| `max_retries` | `int`        | `10`               | Maximum retries |
 
 ```python
-import arana.page
-from arana.browser import SyncChromium
-from arana.rndm import SyncRandomWait
+import arana.sync.page
+from arana.sync.browser import Chromium
+from arana.sync.rndm import RandomWait
 
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
-page = arana.page.SyncRetry(
-    browser.page("https://example.com"), SyncRandomWait(5, 15), 3
+page = arana.sync.page.Retry(
+    browser.page("https://example.com"), RandomWait(5, 15), 3
 )
 response = page.open()
 page.close()
 browser.close()
 ```
 
-### `arana.response`
+### `arana.sync.response`
 
-#### `SyncResponse`
+#### `Response`
 
 Interface of the response of opening a page.
 
-| Method     | Description                |
-|------------|----------------------------|
-| `status()` | The HTTP status code       |
-| `html()`   | The `SyncHtml` of the page |
-| `url()`    | The URL of the page        |
+| Method     | Description            |
+|------------|------------------------|
+| `status()` | The HTTP status code   |
+| `html()`   | The `Html` of the page |
+| `url()`    | The URL of the page    |
 
-#### `SyncPwResponse`
+#### `PwResponse`
 
 Response of a page driven by Playwright. Usually it is created by
-`SyncPage.open()`.
+`Page.open()`.
 
-| Parameter | Type       | Description          |
-|-----------|------------|----------------------|
-| `status`  | `int`      | The HTTP status code |
-| `html`    | `SyncHtml` | The page `SyncHtml`  |
-| `url`     | `str`      | The page URL         |
+| Parameter | Type   | Description          |
+|-----------|--------|----------------------|
+| `status`  | `int`  | The HTTP status code |
+| `html`    | `Html` | The page `Html`      |
+| `url`     | `str`  | The page URL         |
 
-#### `SyncNotFoundResponse`
+#### `NotFoundResponse`
 
-Response with status `404` and a minimal "Not Found" `SyncPlainHtml`. It is
+Response with status `404` and a minimal "Not Found" `PlainHtml`. It is
 returned when a page cannot be opened.
 
 | Parameter | Type  | Description  |
@@ -303,45 +307,45 @@ returned when a page cannot be opened.
 | `url`     | `str` | The page URL |
 
 ```python
-from arana.response import SyncNotFoundResponse
+from arana.sync.response import NotFoundResponse
 
-response = SyncNotFoundResponse("https://example.com/missing")
+response = NotFoundResponse("https://example.com/missing")
 print(response.status())
 ```
 
-### `arana.html`
+### `arana.sync.html`
 
-#### `SyncHtml`
+#### `Html`
 
 Interface of the HTML of a page.
 
-| Method                 | Description                                      |
-|------------------------|--------------------------------------------------|
-| `element(selector)`    | `SyncElement` matching a CSS or XPath `selector` |
-| `by_role(role)`        | `SyncElement` with an ARIA `role`                |
-| `by_test_id(test_id)`  | `SyncElement` with this `data-testid`            |
-| `content()`            | The HTML source                                  |
-| `evaluate(expression)` | Result of a JavaScript `expression`              |
-| `frame(selector)`      | `SyncFrame` (iframe) matching `selector`         |
+| Method                 | Description                                  |
+|------------------------|----------------------------------------------|
+| `element(selector)`    | `Element` matching a CSS or XPath `selector` |
+| `by_role(role)`        | `Element` with an ARIA `role`                |
+| `by_test_id(test_id)`  | `Element` with this `data-testid`            |
+| `content()`            | The HTML source                              |
+| `evaluate(expression)` | Result of a JavaScript `expression`          |
+| `frame(selector)`      | `Frame` (iframe) matching `selector`         |
 
 `element()` and `by_role()` also take an optional keyword argument to narrow
 the match: `has_text` (text the element contains) and `name` (its accessible
 name), respectively.
 
-#### `SyncPwHtml`
+#### `PwHtml`
 
 HTML of a page driven by Playwright. It is live: it reflects the current
 state of the page, including changes made by JavaScript. Usually it is
-created by `SyncPage.open()`.
+created by `Page.open()`.
 
 | Parameter | Type                       | Description       |
 |-----------|----------------------------|-------------------|
 | `pwpg`    | `playwright.sync_api.Page` | A Playwright page |
 
 ```python
-from arana.browser import SyncChromium
+from arana.sync.browser import Chromium
 
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
 page = browser.page("https://example.com")
 html = page.open().html()
@@ -351,7 +355,7 @@ page.close()
 browser.close()
 ```
 
-#### `SyncPlainHtml`
+#### `PlainHtml`
 
 Static HTML from a string. Only `content()` is supported; the other methods
 raise `NotImplementedError`.
@@ -361,22 +365,22 @@ raise `NotImplementedError`.
 | `content` | `str` | The HTML source |
 
 ```python
-from arana.html import SyncPlainHtml
+from arana.sync.html import PlainHtml
 
-html = SyncPlainHtml("<html><body><p>Hello</p></body></html>")
+html = PlainHtml("<html><body><p>Hello</p></body></html>")
 print(html.content())
 ```
 
-### `arana.frame`
+### `arana.sync.frame`
 
-#### `SyncFrame`
+#### `Frame`
 
 Interface of an iframe inside a page. It has the methods `element()`,
-`by_role()` and `by_test_id()`, with the same meaning as in `SyncHtml`.
+`by_role()` and `by_test_id()`, with the same meaning as in `Html`.
 
-#### `SyncPwFrame`
+#### `PwFrame`
 
-Iframe driven by Playwright. Usually it is created by `SyncHtml.frame()`.
+Iframe driven by Playwright. Usually it is created by `Html.frame()`.
 
 | Parameter | Type                               | Description                |
 |-----------|------------------------------------|----------------------------|
@@ -387,9 +391,9 @@ frame = html.frame("iframe#checkout")
 frame.by_role("button", name="Pay").click()
 ```
 
-### `arana.element`
+### `arana.sync.element`
 
-#### `SyncElement`
+#### `Element`
 
 Interface of one or more elements of a page.
 
@@ -403,9 +407,9 @@ Interface of one or more elements of a page.
 | `nth(index)`      | The element at `index` (zero-based)        |
 | `attribute(name)` | Attribute `name` value, or `""` if missing |
 
-#### `SyncPwElement`
+#### `PwElement`
 
-Element driven by Playwright. Usually it is created by `SyncHtml` or `SyncFrame`.
+Element driven by Playwright. Usually it is created by `Html` or `Frame`.
 
 | Parameter | Type                          | Description          |
 |-----------|-------------------------------|----------------------|
@@ -417,9 +421,9 @@ for index in range(links.count()):
     print(links.nth(index).attribute("href"))
 ```
 
-### `arana.content`
+### `arana.sync.content`
 
-#### `SyncContent`
+#### `Content`
 
 Interface of the data extracted from a page.
 
@@ -428,9 +432,9 @@ Interface of the data extracted from a page.
 | `url()`            | The URL the content comes from                       |
 | `refine(response)` | A dictionary with the data extracted from `response` |
 
-#### `SyncContentText`
+#### `ContentText`
 
-Content with the `SyncHtml` (key `"html"`) and the visible text of the body (key
+Content with the `Html` (key `"html"`) and the visible text of the body (key
 `"text"`) of a page.
 
 | Parameter | Type  | Description  |
@@ -438,56 +442,56 @@ Content with the `SyncHtml` (key `"html"`) and the visible text of the body (key
 | `url`     | `str` | The page URL |
 
 ```python
-from arana.browser import SyncChromium
-from arana.content import SyncContentText
+from arana.sync.browser import Chromium
+from arana.sync.content import ContentText
 
 url = "https://example.com"
-browser = SyncChromium()
+browser = Chromium()
 browser.open()
 page = browser.page(url)
-data = SyncContentText(url).refine(page.open())
+data = ContentText(url).refine(page.open())
 print(data["text"])
 page.close()
 browser.close()
 ```
 
-#### `arana.content.SyncLogged`
+#### `arana.sync.content.Logged`
 
 Decorator that logs, with a timestamp, when the content is refined.
 
-| Parameter | Type          | Default        | Description                  |
-|-----------|---------------|----------------|------------------------------|
-| `content` | `SyncContent` |                | The content to wrap          |
-| `hours`   | `int`         | `-3`           | UTC offset of the timestamps |
-| `console` | `Console`     | `StdConsole()` | Where messages go            |
+| Parameter | Type      | Default        | Description                  |
+|-----------|-----------|----------------|------------------------------|
+| `content` | `Content` |                | The content to wrap          |
+| `hours`   | `int`     | `-3`           | UTC offset of the timestamps |
+| `console` | `Console` | `StdConsole()` | Where messages go            |
 
 ```python
-import arana.content
-from arana.content import SyncContentText
+import arana.sync.content
+from arana.sync.content import ContentText
 
-content = arana.content.SyncLogged(SyncContentText("https://example.com"), hours=2)
+content = arana.sync.content.Logged(ContentText("https://example.com"), hours=2)
 ```
 
-#### `arana.content.SyncRetry`
+#### `arana.sync.content.Retry`
 
 Decorator that, when refining raises an exception, waits, opens the URL again
 in a new page of `browser` and refines it, until it succeeds or the retries
 run out. In this last case, it returns an empty dictionary.
 
-| Parameter     | Type             | Default                | Description     |
-|---------------|------------------|------------------------|-----------------|
-| `content`     | `SyncContent`    |                        | Content to wrap |
-| `browser`     | `SyncBrowser`    |                        | Reopens pages   |
-| `random_wait` | `SyncRandomWait` | `SyncRandomWait(2, 3)` | Wait per retry  |
-| `max_retries` | `int`            | `10`                   | Maximum retries |
+| Parameter     | Type         | Default            | Description     |
+|---------------|--------------|--------------------|-----------------|
+| `content`     | `Content`    |                    | Content to wrap |
+| `browser`     | `Browser`    |                    | Reopens pages   |
+| `random_wait` | `RandomWait` | `RandomWait(2, 3)` | Wait per retry  |
+| `max_retries` | `int`        | `10`               | Maximum retries |
 
 ```python
-import arana.content
-from arana.content import SyncContentText
-from arana.rndm import SyncRandomWait
+import arana.sync.content
+from arana.sync.content import ContentText
+from arana.sync.rndm import RandomWait
 
-content = arana.content.SyncRetry(
-    SyncContentText("https://example.com"), browser, SyncRandomWait(1, 5), 5
+content = arana.sync.content.Retry(
+    ContentText("https://example.com"), browser, RandomWait(1, 5), 5
 )
 data = content.refine(response)
 ```
@@ -517,12 +521,12 @@ and its `stdout()` and `stderr()` always return `""`.
 Console that keeps the messages in memory, for tests. It takes no parameters.
 
 ```python
-import arana.browser
-from arana.browser import SyncChromium
+import arana.sync.browser
+from arana.sync.browser import Chromium
 from arana.console import FakeConsole
 
 console = FakeConsole()
-browser = arana.browser.SyncLogged(SyncChromium(), console=console)
+browser = arana.sync.browser.Logged(Chromium(), console=console)
 browser.open()
 browser.close()
 print(console.stderr())
@@ -607,7 +611,9 @@ print(RandomInt().value(1, 6))
 print(RandomInt().values(1, 6))
 ```
 
-#### `SyncRandomWait`
+### `arana.sync.rndm`
+
+#### `RandomWait`
 
 A pause of a random number of whole seconds, to make a scraper look human.
 
@@ -621,58 +627,56 @@ A pause of a random number of whole seconds, to make a scraper look human.
 | `run()` | Sleep between `min_secs` and `max_secs`, inclusive |
 
 ```python
-from arana.rndm import SyncRandomWait
+from arana.sync.rndm import RandomWait
 
-SyncRandomWait(2, 5).run()
+RandomWait(2, 5).run()
 ```
 
 ### Async API
 
-Each asynchronous class mirrors its synchronous twin above, taking the same
-parameters with their async counterparts (an `AsyncBrowser` instead of a
-`SyncBrowser`, an `AsyncRandomWait` instead of a `SyncRandomWait`). Methods
-that talk to the browser are coroutines and must be awaited; the others stay
-plain methods, as in Playwright's async API. Console, config and `RandomInt` are
-shared by both APIs.
+Each class of `arana.aio` mirrors its synchronous twin above, with the same name
+and the same parameters, taking async counterparts where needed (an
+`arana.aio.browser.Browser` instead of an `arana.sync.browser.Browser`, an
+`arana.aio.rndm.RandomWait` instead of an `arana.sync.rndm.RandomWait`).
+Methods that talk to the browser are coroutines and must be awaited; the others
+stay plain methods, as in Playwright's async API.
 
-- `arana.browser`: `AsyncBrowser`, implemented by `AsyncChromium`,
-  `AsyncFirefox`, `AsyncWebkit`, `AsyncHeaded` and `AsyncLogged`; awaits
-  `open`, `close` and `page`
-- `arana.page`: `AsyncPage`, implemented by `AsyncPwPage`, `AsyncLogged` and
-  `AsyncRetry`; awaits `open`, `pause`, `close`, `reload` and `scroll`
-- `arana.page`: `AsyncPages`, implemented by `AsyncFingerprintedPages`; awaits
-  `page`
-- `arana.response`: `AsyncResponse`, implemented by `AsyncPwResponse` and
-  `AsyncNotFoundResponse`; awaits nothing
-- `arana.html`: `AsyncHtml`, implemented by `AsyncPwHtml` and
-  `AsyncPlainHtml`; awaits `content` and `evaluate`
-- `arana.frame`: `AsyncFrame`, implemented by `AsyncPwFrame`; awaits nothing
-- `arana.element`: `AsyncElement`, implemented by `AsyncPwElement`; awaits
-  `text`, `texts`, `visible`, `click`, `count` and `attribute`
-- `arana.content`: `AsyncContent`, implemented by `AsyncContentText`,
-  `AsyncLogged` and `AsyncRetry`; awaits `refine`
-- `arana.rndm`: `AsyncRandomWait`; awaits `run`
+- `arana.aio.browser`: `Browser`, implemented by `Chromium`, `Firefox`,
+  `Webkit`, `Headed` and `Logged`; awaits `open`, `close` and `page`
+- `arana.aio.page`: `Page`, implemented by `PwPage`, `Logged` and `Retry`;
+  awaits `open`, `pause`, `close`, `reload` and `scroll`
+- `arana.aio.page`: `Pages`, implemented by `FingerprintedPages`; awaits `page`
+- `arana.aio.response`: `Response`, implemented by `PwResponse` and
+  `NotFoundResponse`; awaits nothing
+- `arana.aio.html`: `Html`, implemented by `PwHtml` and `PlainHtml`; awaits
+  `content` and `evaluate`
+- `arana.aio.frame`: `Frame`, implemented by `PwFrame`; awaits nothing
+- `arana.aio.element`: `Element`, implemented by `PwElement`; awaits `text`,
+  `texts`, `visible`, `click`, `count` and `attribute`
+- `arana.aio.content`: `Content`, implemented by `ContentText`, `Logged` and
+  `Retry`; awaits `refine`
+- `arana.aio.rndm`: `RandomWait`; awaits `run`
 
-#### `AsyncFingerprintedPages`
+#### `arana.aio.page.FingerprintedPages`
 
 Creates every new page in its own browser context, disguised by a fresh random
-fingerprint and trusting any HTTPS certificate. `AsyncChromium`,
-`AsyncFirefox` and `AsyncWebkit` use it to build their pages, which is why
-`AsyncBrowser.page(url)` must be awaited.
+fingerprint and trusting any HTTPS certificate. `Chromium`, `Firefox` and
+`Webkit` of `arana.aio.browser` use it to build their pages, which is why
+`Browser.page(url)` must be awaited.
 
 | Parameter | Type                           | Description                   |
 |-----------|--------------------------------|-------------------------------|
 | `rocket`  | `playwright.async_api.Browser` | A launched Playwright browser |
 
-#### `AsyncRandomWait`
+#### `arana.aio.rndm.RandomWait`
 
-Like `SyncRandomWait`, but `await run()` suspends only the current coroutine
-instead of blocking the whole event loop.
+Like `arana.sync.rndm.RandomWait`, but `await run()` suspends only the current
+coroutine instead of blocking the whole event loop.
 
 ```python
-from arana.rndm import AsyncRandomWait
+from arana.aio.rndm import RandomWait
 
-await AsyncRandomWait(2, 5).run()
+await RandomWait(2, 5).run()
 ```
 
 ## License

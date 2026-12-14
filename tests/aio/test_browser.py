@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
+# SPDX-License-Identifier: MIT
+import asyncio
+import random
+import re
+from datetime import datetime, timedelta, timezone
+
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpsServer
+
+from arana.aio.browser import (
+    Browser,
+    Chromium,
+    Firefox,
+    Logged,
+    Webkit,
+)
+from arana.console import FakeConsole
+
+
+async def status(browser: Browser) -> int:
+    server = Daemon(FakeHttpsServer(ContentGet("Olá, Aranha!")))
+    server.start()
+    async with asyncio.timeout(60):
+        await browser.open()
+        page = await browser.page(f"https://localhost:{server.port()}")
+        response = await page.open()
+        await browser.close()
+    server.stop()
+    return response.status()
+
+
+async def test_async_chromium_opens_page() -> None:
+    success_ok = 200
+    assert await status(Chromium()) == success_ok, (
+        "Chromium failed to open a served page"
+    )
+
+
+async def test_async_firefox_opens_page() -> None:
+    success_ok = 200
+    assert await status(Firefox()) == success_ok, (
+        "Firefox failed to open a served page"
+    )
+
+
+async def test_async_webkit_opens_page() -> None:
+    success_ok = 200
+    assert await status(Webkit()) == success_ok, (
+        "Webkit failed to open a served page"
+    )
+
+
+async def test_async_logged_logs_open_and_close() -> None:
+    console = FakeConsole()
+    browser = Logged(Chromium(), console=console)
+    async with asyncio.timeout(60):
+        await browser.open()
+        await browser.close()
+    assert re.search(
+        r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Opening browser Chromium... "
+        r"done.\n"
+        r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}] Closing browser Chromium... "
+        r"done.\n",
+        console.stderr(),
+    ), "Logged browser did not log its opening and closing"
+
+
+async def test_async_logs_timestamp_in_custom_timezone() -> None:
+    default = -3
+    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
+    zone = timezone(timedelta(hours=hours))
+    console = FakeConsole()
+    browser = Logged(Chromium(), hours, console)
+    before = datetime.now(zone).strftime("%H")
+    async with asyncio.timeout(60):
+        await browser.open()
+        await browser.close()
+    after = datetime.now(zone).strftime("%H")
+    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
+        f"Logged browser ignored the {hours} hours timezone offset"
+    )
