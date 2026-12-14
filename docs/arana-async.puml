@@ -1,0 +1,133 @@
+@startuml arana-async
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface AsyncElement {
+    async text(): str
+    async texts(): list[str]
+    async visible(): bool
+    async click(): None
+    async count(): int
+    nth(index: int): AsyncElement
+    async attribute(name: str): str
+}
+
+interface AsyncFrame {
+    element(selector: str, *, has_text: str): AsyncElement
+    by_role(role: str, *, name: str): AsyncElement
+    by_test_id(test_id: str): AsyncElement
+}
+
+interface AsyncHtml {
+    element(selector: str, *, has_text: str): AsyncElement
+    by_role(role: str, *, name: str): AsyncElement
+    by_test_id(test_id: str): AsyncElement
+    async content(): str
+    async evaluate(expression: str): Any
+    frame(selector: str): AsyncFrame
+}
+
+interface AsyncResponse {
+    status(): int
+    html(): AsyncHtml
+    url(): str
+}
+
+interface AsyncPage {
+    url(): str
+    async open(): AsyncResponse
+    async pause(): None
+    async close(): None
+    async reload(): AsyncResponse
+    async scroll(random_wait: AsyncRandomWait): bool
+}
+
+interface AsyncPages {
+    async page(url: str): AsyncPage
+}
+
+interface AsyncBrowser {
+    async open(headless: bool = True): None
+    async close(): None
+    name(): str
+    async page(url: str): AsyncPage
+}
+
+interface AsyncContent {
+    url(): str
+    async refine(response: AsyncResponse): dict[str, Any]
+}
+
+interface Console
+
+class AsyncRandomWait {
+    async run(): None
+}
+
+class AsyncPwElement
+class AsyncPwFrame
+class AsyncPwHtml
+class AsyncPlainHtml
+class AsyncPwResponse
+class AsyncNotFoundResponse
+
+class AsyncPwPage
+class AsyncFingerprintedPages
+class "AsyncLogged" as LoggedPage
+class "AsyncRetry" as RetryPage
+
+class AsyncChromium
+class AsyncFirefox
+class AsyncWebkit
+class AsyncHeaded
+class "AsyncLogged" as LoggedBrowser
+
+class AsyncContentText
+class "AsyncLogged" as LoggedContent
+class "AsyncRetry" as RetryContent
+
+AsyncElement <|.. AsyncPwElement
+
+AsyncFrame <|.. AsyncPwFrame
+
+AsyncHtml <|.. AsyncPwHtml
+AsyncHtml <|.. AsyncPlainHtml
+
+AsyncResponse <|.. AsyncPwResponse
+AsyncResponse <|.. AsyncNotFoundResponse
+
+AsyncPage <|.. AsyncPwPage
+AsyncPage <|.. LoggedPage
+AsyncPage <|.. RetryPage
+
+AsyncPages <|.. AsyncFingerprintedPages
+
+AsyncBrowser <|.. AsyncChromium
+AsyncBrowser <|.. AsyncFirefox
+AsyncBrowser <|.. AsyncWebkit
+AsyncBrowser <|.. LoggedBrowser
+AsyncBrowser <|.. AsyncHeaded
+
+AsyncContent <|.. AsyncContentText
+AsyncContent <|.. LoggedContent
+AsyncContent <|.. RetryContent
+
+AsyncFrame <.. AsyncHtml
+AsyncElement <.. AsyncHtml
+AsyncResponse <.. AsyncPage
+AsyncPwPage <.. AsyncFingerprintedPages
+AsyncFingerprintedPages <.. AsyncChromium
+AsyncFingerprintedPages <.. AsyncFirefox
+AsyncFingerprintedPages <.. AsyncWebkit
+AsyncRandomWait <.. AsyncPage
+
+AsyncResponse <.. AsyncContent
+AsyncBrowser <-- RetryContent
+AsyncHtml <-- AsyncResponse
+
+Console <-- LoggedBrowser
+Console <-- LoggedPage
+Console <-- LoggedContent
+
+@enduml

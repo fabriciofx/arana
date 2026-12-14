@@ -10,6 +10,7 @@ Chromium, Firefox and WebKit browsers.
 - An abstraction layer for web scrapers
 - An abstraction for browsers (Chromium, Firefox and WebKit)
 - An object-oriented API based on composition (decorators)
+- Synchronous and asynchronous (`asyncio`) APIs
 - Random browser fingerprints to get past Cloudflare's anti-scraping protection
 
 ## Requirements
@@ -67,6 +68,37 @@ response = page.open()
 print(response.status())
 page.close()
 browser.close()
+```
+
+### Async
+
+Every class that talks to the browser has an asynchronous twin in the same
+module, prefixed with `Async`. Use them inside an `asyncio` event loop, where
+the synchronous API refuses to run, or to drive many pages at the same time:
+
+```python
+import asyncio
+
+import arana.page
+from arana.browser import AsyncChromium
+
+
+async def main() -> None:
+    browser = AsyncChromium()
+    await browser.open()
+    pages = await asyncio.gather(
+        browser.page("https://example.com"),
+        browser.page("https://example.org"),
+    )
+    responses = await asyncio.gather(
+        *(arana.page.AsyncRetry(page).open() for page in pages)
+    )
+    for response in responses:
+        print(response.url(), response.status())
+    await browser.close()
+
+
+asyncio.run(main())
 ```
 
 ## API Reference
@@ -591,6 +623,55 @@ A pause of a random number of whole seconds, to make a scraper look human.
 from arana.rndm import RandomWait
 
 RandomWait(2, 5).run()
+```
+
+### Async API
+
+Each asynchronous class mirrors its synchronous twin above, taking the same
+parameters with their async counterparts (an `AsyncBrowser` instead of a
+`Browser`, an `AsyncRandomWait` instead of a `RandomWait`). Methods that talk
+to the browser are coroutines and must be awaited; the others stay plain
+methods, as in Playwright's async API. Console, config and `RandomInt` are
+shared by both APIs.
+
+- `arana.browser`: `AsyncBrowser`, implemented by `AsyncChromium`,
+  `AsyncFirefox`, `AsyncWebkit`, `AsyncHeaded` and `AsyncLogged`; awaits
+  `open`, `close` and `page`
+- `arana.page`: `AsyncPage`, implemented by `AsyncPwPage`, `AsyncLogged` and
+  `AsyncRetry`; awaits `open`, `pause`, `close`, `reload` and `scroll`
+- `arana.page`: `AsyncPages`, implemented by `AsyncFingerprintedPages`; awaits
+  `page`
+- `arana.response`: `AsyncResponse`, implemented by `AsyncPwResponse` and
+  `AsyncNotFoundResponse`; awaits nothing
+- `arana.html`: `AsyncHtml`, implemented by `AsyncPwHtml` and
+  `AsyncPlainHtml`; awaits `content` and `evaluate`
+- `arana.frame`: `AsyncFrame`, implemented by `AsyncPwFrame`; awaits nothing
+- `arana.element`: `AsyncElement`, implemented by `AsyncPwElement`; awaits
+  `text`, `texts`, `visible`, `click`, `count` and `attribute`
+- `arana.content`: `AsyncContent`, implemented by `AsyncContentText`,
+  `AsyncLogged` and `AsyncRetry`; awaits `refine`
+- `arana.rndm`: `AsyncRandomWait`; awaits `run`
+
+#### `AsyncFingerprintedPages`
+
+Creates every new page in its own browser context, disguised by a fresh random
+fingerprint and trusting any HTTPS certificate. `AsyncChromium`,
+`AsyncFirefox` and `AsyncWebkit` use it to build their pages, which is why
+`AsyncBrowser.page(url)` must be awaited.
+
+| Parameter | Type                           | Description                   |
+|-----------|--------------------------------|-------------------------------|
+| `rocket`  | `playwright.async_api.Browser` | A launched Playwright browser |
+
+#### `AsyncRandomWait`
+
+Like `RandomWait`, but `await run()` suspends only the current coroutine
+instead of blocking the whole event loop.
+
+```python
+from arana.rndm import AsyncRandomWait
+
+await AsyncRandomWait(2, 5).run()
 ```
 
 ## License

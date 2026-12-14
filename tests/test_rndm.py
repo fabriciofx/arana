@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
-from arana.rndm import RandomInt
+import asyncio
+import time
+
+from arana.rndm import AsyncRandomWait, RandomInt
 
 
 def test_value() -> None:
@@ -29,3 +32,28 @@ def test_values_length_10() -> None:
     random_int = RandomInt()
     values = random_int.values(1, 10)
     assert len(values) == size
+
+
+async def test_async_random_wait_sleeps_within_interval() -> None:
+    least = 1
+    most = 2
+    start = time.monotonic()
+    async with asyncio.timeout(5):
+        await AsyncRandomWait(least, most).run()
+    elapsed = time.monotonic() - start
+    assert least <= elapsed < most + 1, (
+        f"AsyncRandomWait slept {elapsed} seconds outside of {least}..{most}"
+    )
+
+
+async def test_async_random_wait_does_not_block_event_loop() -> None:
+    secs = 1
+    start = time.monotonic()
+    async with asyncio.timeout(5):
+        await asyncio.gather(
+            *(AsyncRandomWait(secs, secs).run() for _ in range(7))
+        )
+    elapsed = time.monotonic() - start
+    assert elapsed < secs * 2, (
+        f"AsyncRandomWait blocked the event loop for {elapsed} seconds"
+    )
