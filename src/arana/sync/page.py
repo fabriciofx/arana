@@ -12,7 +12,7 @@ from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
 from arana.sync.html import PlaywrightHtml
 from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
-from arana.sync.rndm import RandomWait
+from arana.sync.wait import RandomWait
 from arana.timestamp import Timestamp, ZonedTimestamp
 
 

@@ -6,8 +6,8 @@ from typing import Any, final
 
 from arana.console import Console, StdConsole
 from arana.sync.response import Response
-from arana.sync.rndm import RandomWait
 from arana.sync.session import Session
+from arana.sync.wait import RandomWait
 from arana.timestamp import Timestamp, ZonedTimestamp
 
 

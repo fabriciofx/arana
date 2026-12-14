@@ -5,8 +5,8 @@ from contextlib import suppress
 from typing import Any, final
 
 from arana.aio.response import Response
-from arana.aio.rndm import RandomWait
 from arana.aio.session import Session
+from arana.aio.wait import RandomWait
 from arana.console import Console, StdConsole
 from arana.timestamp import Timestamp, ZonedTimestamp
 

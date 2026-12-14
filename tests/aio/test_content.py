@@ -17,8 +17,8 @@ from arana.aio.html import PlainHtml
 from arana.aio.navigator import Async
 from arana.aio.page import Page
 from arana.aio.response import NotFoundResponse, PlaywrightResponse, Response
-from arana.aio.rndm import RandomWait
 from arana.aio.session import Session
+from arana.aio.wait import RandomWait
 from arana.console import FakeConsole
 from arana.timestamp import FakeTimestamp
 

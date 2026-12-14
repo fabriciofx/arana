@@ -106,8 +106,8 @@ asyncio.run(main())
 ## API Reference
 
 Every module of `arana.sync` and `arana.aio` defines an interface (an abstract
-class) and one or more implementations, except `arana.sync.rndm` and
-`arana.aio.rndm`, which only hold `RandomWait`. `Logged` and `Retried` decorate
+class) and one or more implementations, except `arana.sync.wait` and
+`arana.aio.wait`, which only hold `RandomWait`. `Logged` and `Retried` decorate
 both pages and contents, so it is better to import their modules
 (`import arana.sync.page`) and use the qualified names
 (`arana.sync.page.Retried`, `arana.sync.content.Retried`) to avoid name
@@ -276,7 +276,7 @@ By default, `random_int` is `RandomInt()`.
 ```python
 from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
-from arana.sync.rndm import RandomWait
+from arana.sync.wait import RandomWait
 
 session = Sync(Chromium()).session()
 page = session.page("https://example.com")
@@ -328,7 +328,7 @@ again until it succeeds or the retries run out. In this last case, it returns a
 import arana.sync.page
 from arana.sync.navigator import Sync
 from arana.sync.engine import Chromium
-from arana.sync.rndm import RandomWait
+from arana.sync.wait import RandomWait
 
 session = Sync(Chromium()).session()
 page = arana.sync.page.Retried(
@@ -601,12 +601,33 @@ retries run out, it returns an empty dictionary.
 ```python
 import arana.sync.content
 from arana.sync.content import ContentText
-from arana.sync.rndm import RandomWait
+from arana.sync.wait import RandomWait
 
 content = arana.sync.content.Retried(
     ContentText("https://example.com"), session, RandomWait(1, 5), 5
 )
 data = content.refine(response)
+```
+
+### `arana.sync.wait`
+
+#### `RandomWait`
+
+A pause of a random number of whole seconds, to make a scraper look human.
+
+| Parameter  | Type  | Default | Description             |
+|------------|-------|---------|-------------------------|
+| `min_secs` | `int` | `1`     | Minimum seconds to wait |
+| `max_secs` | `int` | `10`    | Maximum seconds to wait |
+
+| Method  | Description                                        |
+|---------|----------------------------------------------------|
+| `run()` | Sleep between `min_secs` and `max_secs`, inclusive |
+
+```python
+from arana.sync.wait import RandomWait
+
+RandomWait(2, 5).run()
 ```
 
 ### `arana.console`
@@ -774,34 +795,13 @@ session.close()
 print(console.stderr())
 ```
 
-### `arana.sync.rndm`
-
-#### `RandomWait`
-
-A pause of a random number of whole seconds, to make a scraper look human.
-
-| Parameter  | Type  | Default | Description             |
-|------------|-------|---------|-------------------------|
-| `min_secs` | `int` | `1`     | Minimum seconds to wait |
-| `max_secs` | `int` | `10`    | Maximum seconds to wait |
-
-| Method  | Description                                        |
-|---------|----------------------------------------------------|
-| `run()` | Sleep between `min_secs` and `max_secs`, inclusive |
-
-```python
-from arana.sync.rndm import RandomWait
-
-RandomWait(2, 5).run()
-```
-
 ### Async API
 
 Each class of `arana.aio` mirrors its synchronous twin above, with the same name
 (`Async` for `Sync`) and the same parameters, taking async counterparts where
 needed (an `arana.aio.navigator.Navigator` instead of an
-`arana.sync.navigator.Navigator`, an `arana.aio.rndm.RandomWait` instead of an
-`arana.sync.rndm.RandomWait`). Methods that talk to the browser are coroutines
+`arana.sync.navigator.Navigator`, an `arana.aio.wait.RandomWait` instead of an
+`arana.sync.wait.RandomWait`). Methods that talk to the browser are coroutines
 and must be awaited; the others stay plain methods, as in Playwright's async
 API.
 
@@ -823,7 +823,7 @@ API.
   `texts`, `visible`, `click`, `count` and `attribute`
 - `arana.aio.content`: `Content`, implemented by `ContentText`, `Logged` and
   `Retried`; awaits `refine`
-- `arana.aio.rndm`: `RandomWait`; awaits `run`
+- `arana.aio.wait`: `RandomWait`; awaits `run`
 
 #### `arana.aio.pages.FingerprintedPages`
 
@@ -836,13 +836,13 @@ why `Session.page(url)` must be awaited too.
 | `browser`      | `playwright.async_api.Browser` | A launched browser |
 | `fingerprints` | `FingerprintGenerator`         | Fingerprint source |
 
-#### `arana.aio.rndm.RandomWait`
+#### `arana.aio.wait.RandomWait`
 
-Like `arana.sync.rndm.RandomWait`, but `await run()` suspends only the current
+Like `arana.sync.wait.RandomWait`, but `await run()` suspends only the current
 coroutine instead of blocking the whole event loop.
 
 ```python
-from arana.aio.rndm import RandomWait
+from arana.aio.wait import RandomWait
 
 await RandomWait(2, 5).run()
 ```

@@ -13,8 +13,8 @@ from arana.sync.engine import Chromium
 from arana.sync.page import Page
 from arana.sync.pages import FingerprintedPages, Pages
 from arana.sync.response import NotFoundResponse, Response
-from arana.sync.rndm import RandomWait
 from arana.sync.session import PlaywrightSession, Traced
+from arana.sync.wait import RandomWait
 
 
 @final

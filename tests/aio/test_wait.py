@@ -3,7 +3,7 @@
 import asyncio
 import time
 
-from arana.aio.rndm import RandomWait
+from arana.aio.wait import RandomWait
 
 
 async def test_async_random_wait_sleeps_within_interval() -> None:

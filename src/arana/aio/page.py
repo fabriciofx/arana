@@ -10,7 +10,7 @@ from playwright.async_api import TimeoutError as Timeout
 
 from arana.aio.html import PlaywrightHtml
 from arana.aio.response import NotFoundResponse, PlaywrightResponse, Response
-from arana.aio.rndm import RandomWait
+from arana.aio.wait import RandomWait
 from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
 from arana.timestamp import Timestamp, ZonedTimestamp

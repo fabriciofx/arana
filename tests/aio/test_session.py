@@ -13,8 +13,8 @@ from arana.aio.engine import Chromium
 from arana.aio.page import Page
 from arana.aio.pages import FingerprintedPages, Pages
 from arana.aio.response import NotFoundResponse, Response
-from arana.aio.rndm import RandomWait
 from arana.aio.session import PlaywrightSession, Traced
+from arana.aio.wait import RandomWait
 from arana.console import FakeConsole
 
 

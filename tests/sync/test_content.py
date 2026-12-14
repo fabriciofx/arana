@@ -17,8 +17,8 @@ from arana.sync.html import PlainHtml
 from arana.sync.navigator import Sync
 from arana.sync.page import Page
 from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
-from arana.sync.rndm import RandomWait
 from arana.sync.session import Session
+from arana.sync.wait import RandomWait
 from arana.timestamp import FakeTimestamp
 
 
