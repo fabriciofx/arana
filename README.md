@@ -476,7 +476,8 @@ content = arana.sync.content.Logged(ContentText("https://example.com"), hours=2)
 
 Decorator that, when refining raises an exception, waits, opens the URL again
 in a new page of `browser` and refines it, until it succeeds or the retries
-run out. In this last case, it returns an empty dictionary.
+run out. A new page that does not answer 200 counts as a failed retry. When the
+retries run out, it returns an empty dictionary.
 
 | Parameter     | Type         | Default            | Description     |
 |---------------|--------------|--------------------|-----------------|

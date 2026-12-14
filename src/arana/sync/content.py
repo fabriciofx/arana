@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
+from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
@@ -76,22 +77,24 @@ class Retry(Content):
         return self.__origin.url()
 
     def refine(self, response: Response) -> dict[str, Any]:
-        data: dict[str, Any] = {}
-        status_ok = 200
         try:
-            data = self.__origin.refine(response)
+            return self.__origin.refine(response)
         except Exception:
-            retries = 1
-            while len(data) == 0 and retries <= self.__max_retries:
+            for _ in range(self.__max_retries):
                 self.__random_wait.run()
-                try:
-                    page = self.__browser.page(self.__origin.url())
-                    resp = page.open()
-                    if resp.status() == status_ok:
-                        data = self.__origin.refine(resp)
-                    page.close()
-                except Exception:
-                    retries += 1
-                    continue
-                break
-        return data
+                data = self.__attempt()
+                if data:
+                    return data
+            return {}
+
+    def __attempt(self) -> dict[str, Any]:
+        success_ok = 200
+        with suppress(Exception):
+            page = self.__browser.page(self.__origin.url())
+            try:
+                response = page.open()
+                if response.status() == success_ok:
+                    return self.__origin.refine(response)
+            finally:
+                page.close()
+        return {}
