@@ -28,6 +28,7 @@ dev = [
     "fake-https-server>=0.1.0",
     "pytest-asyncio>=1.5.0",
     "pytest-playwright>=0.10.0",
+    "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.9.0",
 ]
 
@@ -48,5 +49,6 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-n auto"
+timeout = 60
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
