@@ -3,28 +3,28 @@
 from arana.console import FakeConsole
 
 
-def test_print() -> None:
+def test_fake_console_keeps_printed_text_in_stdout() -> None:
     message = "The quick brown fox jumps over the lazy dog"
     console = FakeConsole()
     console.print(message)
     assert console.stdout() == message
 
 
-def test_println() -> None:
+def test_fake_console_keeps_printed_line_in_stdout() -> None:
     message = "The quick brown fox jumps over the lazy dog"
     console = FakeConsole()
     console.println(message)
     assert console.stdout() == f"{message}\n"
 
 
-def test_log() -> None:
+def test_fake_console_keeps_logged_text_in_stderr() -> None:
     message = "The quick brown fox jumps over the lazy dog"
     console = FakeConsole()
     console.log(message)
     assert console.stderr() == message
 
 
-def test_logln() -> None:
+def test_fake_console_keeps_logged_line_in_stderr() -> None:
     message = "The quick brown fox jumps over the lazy dog"
     console = FakeConsole()
     console.logln(message)

@@ -44,7 +44,7 @@ def test_webkit_opens_page() -> None:
     )
 
 
-def test_logged() -> None:
+def test_instrumented_logs_opening_and_closing_the_browser() -> None:
     console = FakeConsole()
     session = Instrumented(Sync(Chromium()), console=console).session()
     session.close()
@@ -57,7 +57,7 @@ def test_logged() -> None:
     )
 
 
-def test_logs_timestamp_in_custom_timezone() -> None:
+def test_instrumented_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))

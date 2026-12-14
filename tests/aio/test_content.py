@@ -123,7 +123,7 @@ class BrokenContent(Content):
         raise ValueError(msg)
 
 
-async def test_async_refine_reads_body_text() -> None:
+async def test_async_content_text_reads_body_text() -> None:
     text = f"It works {random.randint(1, 99999)}!"
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
@@ -137,7 +137,7 @@ async def test_async_refine_reads_body_text() -> None:
     assert result["text"] == text, "ContentText did not read the body text"
 
 
-async def test_async_logs_timestamp_in_custom_timezone() -> None:
+async def test_async_logged_content_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
@@ -202,7 +202,7 @@ async def test_async_retried_refines_again_after_unavailable_answers() -> None:
     )
 
 
-async def test_async_retried_gives_up_when_retries_run_out() -> None:
+async def test_async_retried_content_gives_up_when_retries_run_out() -> None:
     retries = random.randint(1, 3)
     server = Daemon(
         FakeHttpsServer(

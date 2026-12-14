@@ -58,7 +58,7 @@ class FlakyPage(Page):
         return True
 
 
-def test_url() -> None:
+def test_page_keeps_url() -> None:
     url = "https://www.example.com"
     session = Sync(Chromium()).session()
     page = session.page(url)
@@ -66,14 +66,14 @@ def test_url() -> None:
     session.close()
 
 
-def test_not_open() -> None:
+def test_page_closes_without_being_opened() -> None:
     session = Sync(Chromium()).session()
     page = session.page("https://www.example.com")
     page.close()
     session.close()
 
 
-def test_scroll() -> None:
+def test_page_finishes_scrolling() -> None:
     success_ok = 200
     server = Daemon(
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
@@ -91,7 +91,7 @@ def test_scroll() -> None:
     server.stop()
 
 
-def test_logged() -> None:
+def test_logged_page_logs_opening_and_closing() -> None:
     server = Daemon(
         FakeHttpsServer(
             FileContentGet("tests/contents/large.html"),
@@ -121,7 +121,7 @@ def test_logged() -> None:
     )
 
 
-def test_retried() -> None:
+def test_retried_page_recovers_from_a_server_failure() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
@@ -148,7 +148,7 @@ def test_retried() -> None:
     server.stop()
 
 
-def test_retried_logged() -> None:
+def test_retried_recovers_a_logged_page() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
@@ -175,7 +175,7 @@ def test_retried_logged() -> None:
     server.stop()
 
 
-def test_logs_timestamp_in_custom_timezone() -> None:
+def test_logged_page_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
@@ -234,7 +234,7 @@ def test_retried_opens_again_until_it_succeeds() -> None:
     )
 
 
-def test_retried_gives_up_when_retries_run_out() -> None:
+def test_retried_page_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
     page = Retried(

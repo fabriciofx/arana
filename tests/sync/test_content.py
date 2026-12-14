@@ -122,7 +122,7 @@ class BrokenContent(Content):
         raise ValueError(msg)
 
 
-def test_refine() -> None:
+def test_content_text_reads_body_text() -> None:
     success_ok = 200
     text = "It works!"
     session = Sync(Chromium()).session()
@@ -139,7 +139,7 @@ def test_refine() -> None:
     session.close()
 
 
-def test_logs_timestamp_in_custom_timezone() -> None:
+def test_logged_content_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
@@ -186,7 +186,7 @@ def test_retried_refines_again_after_unavailable_answers() -> None:
     )
 
 
-def test_retried_gives_up_when_retries_run_out() -> None:
+def test_retried_content_gives_up_when_retries_run_out() -> None:
     retries = random.randint(1, 3)
     server = Daemon(
         FakeHttpsServer(

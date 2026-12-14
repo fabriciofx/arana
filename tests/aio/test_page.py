@@ -104,7 +104,7 @@ async def test_async_page_reads_element_attribute() -> None:
     assert href == link, "PwElement did not read the element attribute"
 
 
-async def test_async_page_scrolls() -> None:
+async def test_async_page_finishes_scrolling() -> None:
     server = Daemon(
         FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
@@ -119,7 +119,7 @@ async def test_async_page_scrolls() -> None:
     assert done, "PwPage did not finish scrolling"
 
 
-async def test_async_logged_page_logs_open_and_close() -> None:
+async def test_async_logged_page_logs_opening_and_closing() -> None:
     server = Daemon(FakeHttpsServer(ContentGet("Web")))
     server.start()
     console = FakeConsole()
@@ -170,7 +170,7 @@ async def test_async_retried_recovers_without_waiting() -> None:
     )
 
 
-async def test_async_retried_gives_up_after_max_retries() -> None:
+async def test_async_retried_gives_up_when_the_server_keeps_failing() -> None:
     not_found = 404
     server = Daemon(
         FakeHttpsServer(
@@ -196,7 +196,7 @@ async def test_async_retried_gives_up_after_max_retries() -> None:
     )
 
 
-async def test_async_opens_pages_concurrently() -> None:
+async def test_async_session_opens_pages_concurrently() -> None:
     total = random.randint(3, 8)
     success_ok = 200
     server = Daemon(FakeHttpsServer(ContentGet("Many spiders")))
@@ -217,7 +217,7 @@ async def test_async_opens_pages_concurrently() -> None:
     ] * total, f"Chromium failed to open {total} pages concurrently"
 
 
-async def test_async_logs_timestamp_in_custom_timezone() -> None:
+async def test_async_logged_page_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
@@ -254,7 +254,7 @@ async def test_async_retried_opens_again_until_it_succeeds() -> None:
     )
 
 
-async def test_async_retried_gives_up_when_retries_run_out() -> None:
+async def test_async_retried_page_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
     page = Retried(

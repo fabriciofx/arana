@@ -46,7 +46,9 @@ async def test_async_webkit_opens_page() -> None:
     )
 
 
-async def test_async_logged_logs_open_and_close() -> None:
+async def test_async_instrumented_logs_opening_and_closing_the_browser() -> (
+    None
+):
     console = FakeConsole()
     async with asyncio.timeout(60):
         session = await Instrumented(
@@ -62,7 +64,7 @@ async def test_async_logged_logs_open_and_close() -> None:
     ), "Instrumented navigator did not log its opening and closing"
 
 
-async def test_async_logs_timestamp_in_custom_timezone() -> None:
+async def test_async_instrumented_uses_custom_timezone() -> None:
     default = -3
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
