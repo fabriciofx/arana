@@ -46,6 +46,10 @@ interface Navigator {
     name(): str
 }
 
+interface Pages {
+    page(url: str): Page
+}
+
 interface Session {
     page(url: str): Page
     close(): None
@@ -97,6 +101,7 @@ class PwHtml
 class PwResponse
 
 class PwPage
+class FingerprintedPages
 class "Logged" as LoggedPage
 class "Retried" as RetriedPage
 
@@ -130,6 +135,10 @@ Html <|.. PwHtml
 Response <|.. PwResponse
 
 Page <|.. PwPage
+
+Pages <|.. FingerprintedPages
+PwPage <.. FingerprintedPages
+FingerprintedPages <.. PwSession
 Page <|.. LoggedPage
 Page <|.. RetriedPage
 

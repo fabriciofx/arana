@@ -7,7 +7,9 @@ from typing import final
 from browserforge.fingerprints import FingerprintGenerator
 from browserforge.injectors.playwright import NewContext
 from playwright.sync_api import Browser
+from playwright.sync_api import BrowserContext as Session
 from playwright.sync_api import Error as Failure
+from playwright.sync_api import Page as Pwpg
 from playwright.sync_api import TimeoutError as Timeout
 
 from arana.console import Console, StdConsole
@@ -56,24 +58,15 @@ class Page(ABC):
 class PwPage(Page):
     """Web page backed by the synchronous Playwright API.
 
-    +--------------------------------------------------------+
-    | A Playwright page living in its own browser context,   |
-    | disguised by a random fingerprint, so closing the page |
-    | also discards its cookies and storage.                 |
-    +--------------------------------------------------------+
+    +---------------------------------------------------------+
+    | A Playwright page living in its own browser context, so |
+    | closing the page also discards its cookies and storage. |
+    +---------------------------------------------------------+
     """
 
-    def __init__(self, browser: Browser, url: str) -> None:
-        self.__fingerprints = FingerprintGenerator()
-        self.__session = NewContext(
-            browser,
-            fingerprint=self.__fingerprints.generate(
-                browser=("chrome", "firefox", "safari", "edge"),
-                os=("windows", "macos", "linux"),
-            ),
-            ignore_https_errors=True,
-        )
-        self.__pwpg = self.__session.new_page()
+    def __init__(self, session: Session, pwpg: Pwpg, url: str) -> None:
+        self.__session = session
+        self.__pwpg = pwpg
         self.__url = url
 
     def url(self) -> str:
@@ -122,6 +115,46 @@ class PwPage(Page):
                 "window.document.documentElement.scrollHeight"
             )
         return True
+
+
+class Pages(ABC):
+    """Source of new pages.
+
+    +-------------------------------------------------------+
+    | Something able to create a fresh page bound to an url |
+    | whenever asked.                                       |
+    +-------------------------------------------------------+
+    """
+
+    @abstractmethod
+    def page(self, url: str) -> Page:
+        pass
+
+
+@final
+class FingerprintedPages(Pages):
+    """Pages disguised with a random browser fingerprint.
+
+    +-----------------------------------------------------------+
+    | Every page lives in its own context, disguised as a real  |
+    | desktop browser by a fresh random fingerprint, and trusts |
+    | any HTTPS certificate.                                    |
+    +-----------------------------------------------------------+
+    """
+
+    def __init__(self, browser: Browser) -> None:
+        self.__browser = browser
+
+    def page(self, url: str) -> Page:
+        session = NewContext(
+            self.__browser,
+            fingerprint=FingerprintGenerator().generate(
+                browser=("chrome", "firefox", "safari", "edge"),
+                os=("windows", "macos", "linux"),
+            ),
+            ignore_https_errors=True,
+        )
+        return PwPage(session, session.new_page(), url)
 
 
 @final
