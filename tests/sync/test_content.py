@@ -20,6 +20,7 @@ from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.sync.session import Session
 from arana.sync.wait import RandomWait
 from arana.timestamp import FakeTimestamp
+from tests.safe_port import SafePort
 
 
 @final
@@ -125,7 +126,7 @@ def test_content_text_reads_body_text() -> None:
     success_ok = 200
     text = "It works!"
     session = Sync(Chromium()).session()
-    server = Daemon(FakeHttpsServer(ContentGet(text)))
+    server = Daemon(FakeHttpsServer(ContentGet(text), port=SafePort()))
     server.start()
     url = f"https://localhost:{server.port()}"
     page = session.page(url)
@@ -145,7 +146,9 @@ def test_logged_content_writes_the_given_timestamp() -> None:
     )
     console = FakeConsole()
     session = Sync(Chromium()).session()
-    server = Daemon(FakeHttpsServer(ContentGet("Jiminy Cricket")))
+    server = Daemon(
+        FakeHttpsServer(ContentGet("Jiminy Cricket"), port=SafePort())
+    )
     server.start()
     url = f"https://localhost:{server.port()}"
     page = session.page(url)
@@ -168,7 +171,8 @@ def test_retried_refines_again_after_unavailable_answers() -> None:
                 SyncRetries(
                     random.randint(1, 3), itertools.count(), threading.Lock()
                 ),
-            )
+            ),
+            port=SafePort(),
         )
     )
     server.start()
@@ -191,7 +195,8 @@ def test_retried_content_gives_up_when_retries_run_out() -> None:
             Unavailable(
                 ContentGet("Never served"),
                 SyncRetries(retries + 1, itertools.count(), threading.Lock()),
-            )
+            ),
+            port=SafePort(),
         )
     )
     server.start()

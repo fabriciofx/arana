@@ -16,6 +16,7 @@ from arana.aio.response import NotFoundResponse, Response
 from arana.aio.session import PlaywrightSession, Traced
 from arana.aio.wait import RandomWait
 from arana.console import FakeConsole
+from tests.safe_port import SafePort
 
 
 @final
@@ -82,7 +83,9 @@ async def test_async_session_closes_its_browser() -> None:
 
 async def test_async_session_opens_served_page() -> None:
     success_ok = 200
-    server = Daemon(FakeHttpsServer(ContentGet("Hello, Session!")))
+    server = Daemon(
+        FakeHttpsServer(ContentGet("Hello, Session!"), port=SafePort())
+    )
     server.start()
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()

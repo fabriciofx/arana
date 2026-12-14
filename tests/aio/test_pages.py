@@ -9,10 +9,13 @@ from playwright.async_api import async_playwright
 
 from arana.aio.engine import Chromium
 from arana.aio.pages import FingerprintedPages
+from tests.safe_port import SafePort
 
 
 async def test_async_fingerprinted_pages_hide_the_headless_browser() -> None:
-    server = Daemon(FakeHttpsServer(ContentGet("Who goes there?")))
+    server = Daemon(
+        FakeHttpsServer(ContentGet("Who goes there?"), port=SafePort())
+    )
     server.start()
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()
@@ -31,7 +34,9 @@ async def test_async_fingerprinted_pages_hide_the_headless_browser() -> None:
 
 
 async def test_async_fingerprinted_pages_use_the_given_fingerprints() -> None:
-    server = Daemon(FakeHttpsServer(ContentGet("Who goes there?")))
+    server = Daemon(
+        FakeHttpsServer(ContentGet("Who goes there?"), port=SafePort())
+    )
     server.start()
     async with asyncio.timeout(60):
         playwright = await async_playwright().start()

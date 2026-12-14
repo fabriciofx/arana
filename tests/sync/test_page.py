@@ -19,6 +19,7 @@ from arana.sync.page import Logged, Page, Retried
 from arana.sync.response import PlaywrightResponse, Response
 from arana.sync.wait import RandomWait
 from arana.timestamp import FakeTimestamp
+from tests.safe_port import SafePort
 
 
 @final
@@ -76,7 +77,9 @@ def test_page_closes_without_being_opened() -> None:
 def test_page_finishes_scrolling() -> None:
     success_ok = 200
     server = Daemon(
-        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
+        FakeHttpsServer(
+            FileContentGet("tests/contents/large.html"), port=SafePort()
+        )
     )
     session = Sync(Chromium()).session()
     server.start()
@@ -94,7 +97,7 @@ def test_page_finishes_scrolling() -> None:
 def test_logged_page_logs_opening_and_closing() -> None:
     server = Daemon(
         FakeHttpsServer(
-            FileContentGet("tests/contents/large.html"),
+            FileContentGet("tests/contents/large.html"), port=SafePort()
         )
     )
     console = FakeConsole()
@@ -130,7 +133,8 @@ def test_retried_page_recovers_from_a_server_failure() -> None:
             Fail(
                 ContentGet(msg),
                 SyncRetries(retries, itertools.count(), threading.Lock()),
-            )
+            ),
+            port=SafePort(),
         )
     )
     session = Sync(Chromium()).session()
@@ -157,7 +161,8 @@ def test_retried_recovers_a_logged_page() -> None:
             Fail(
                 ContentGet(msg),
                 SyncRetries(retries, itertools.count(), threading.Lock()),
-            )
+            ),
+            port=SafePort(),
         )
     )
     session = Sync(Chromium()).session()
@@ -201,7 +206,8 @@ def test_retried_recovers_without_waiting() -> None:
                 SyncRetries(
                     random.randint(1, 3), itertools.count(), threading.Lock()
                 ),
-            )
+            ),
+            port=SafePort(),
         )
     )
     server.start()
