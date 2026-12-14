@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 ---
+# yamllint disable rule:line-length
 name: python-tests
 'on':
   push:
@@ -11,13 +12,69 @@ name: python-tests
     branches:
       - main
       - master
-permissions:
-  contents: read
+defaults:
+  run:
+    shell: bash -xeuo pipefail {0}
+permissions: {}
 jobs:
+  playwright-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read Playwright version from uv.lock
+        id: version
+        run: |
+          version="$(awk '/^name = "playwright"$/ {found = 1; next} found && /^version = / {gsub(/"/, "", $3); print $3; exit}' uv.lock)"
+          test -n "${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
   python-tests:
-    # yamllint disable-line rule:line-length
-    uses: fabriciofx/github-workflows/.github/workflows/python-tests-template.yml@main
-    secrets:
-      SSL_SERVER_KEY: ${{ secrets.SSL_SERVER_KEY }}
-      SSL_SERVER_CRT: ${{ secrets.SSL_SERVER_CRT }}
-      SSL_CA_CRT: ${{ secrets.SSL_CA_CRT }}
+    needs: playwright-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: mcr.microsoft.com/playwright/python:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        python:
+          - '3.11'
+          - '3.12'
+          - '3.13'
+          - '3.14'
+          - '3.15'
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Install venv and dependencies
+        run: uv sync
+      - name: Recreate certificates
+        env:
+          SSL_SERVER_KEY: ${{ secrets.SSL_SERVER_KEY }}
+          SSL_SERVER_CRT: ${{ secrets.SSL_SERVER_CRT }}
+          SSL_CA_CRT: ${{ secrets.SSL_CA_CRT }}
+        run: |
+          if [[ -n "${SSL_SERVER_KEY}" ]]; then
+            mkdir certificates
+            echo "${SSL_SERVER_KEY}" | base64 --decode > certificates/server.key
+            echo "${SSL_SERVER_CRT}" | base64 --decode > certificates/server.crt
+            echo "${SSL_CA_CRT}" | base64 --decode > certificates/ca.crt
+          fi
+      - name: Run tests
+        run: uv run pytest
