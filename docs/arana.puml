@@ -75,6 +75,10 @@ interface Content {
     refine(response: Response): dict[str, Any]
 }
 
+interface Timestamp {
+    text(): str
+}
+
 class RandomInt {
     value(start: int, end: int): int
     values(start: int, end: int): list[int]
@@ -107,6 +111,8 @@ class Traced
 
 class FileConfig
 class FakeConfig
+
+class ZonedTimestamp
 
 class StdConsole
 class FakeConsole
@@ -163,6 +169,12 @@ Console <-- Instrumented
 Console <-- Traced
 Console <-- LoggedPage
 Console <-- LoggedContent
+
+Timestamp <|.. ZonedTimestamp
+ZonedTimestamp <.. Instrumented
+ZonedTimestamp <.. Traced
+ZonedTimestamp <.. LoggedPage
+ZonedTimestamp <.. LoggedContent
 
 Engine <-- Sync
 

@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta, timezone
 from typing import final
 
 from playwright.sync_api import sync_playwright
@@ -9,6 +8,7 @@ from playwright.sync_api import sync_playwright
 from arana.console import Console, StdConsole
 from arana.sync.engine import Engine
 from arana.sync.session import PwSession, Session, Traced
+from arana.timestamp import ZonedTimestamp
 
 
 class Navigator(ABC):
@@ -76,8 +76,7 @@ class Instrumented(Navigator):
         self.__console = console
 
     def session(self, *, headless: bool = True) -> Session:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Opening browser {self.name()}... ")
         session = Traced(
             self.__origin.session(headless=headless),

@@ -110,8 +110,8 @@ class) and one or more implementations. `Logged` and `Retried` decorate both
 pages and contents, so it is better to import their modules
 (`import arana.sync.page`) and use the qualified names
 (`arana.sync.page.Retried`, `arana.sync.content.Retried`) to avoid name
-clashes. The modules `arana.console`, `arana.config` and `arana.rndm` are
-shared by both packages.
+clashes. The modules `arana.console`, `arana.config`, `arana.rndm` and
+`arana.timestamp` are shared by both packages.
 
 ### `arana.sync.navigator`
 
@@ -662,6 +662,32 @@ from arana.rndm import RandomInt
 
 print(RandomInt().value(1, 6))
 print(RandomInt().values(1, 6))
+```
+
+### `arana.timestamp`
+
+#### `Timestamp`
+
+Interface of the time written at the start of a log line.
+
+| Method   | Description                           |
+|----------|---------------------------------------|
+| `text()` | The time, as text to prefix a message |
+
+#### `ZonedTimestamp`
+
+The current time in a fixed UTC offset, down to the microsecond, as
+`HH:MM:SS.ffffff`. Every log decorator (`Logged`, `Traced` and `Instrumented`)
+uses it to prefix its messages.
+
+| Parameter | Type  | Description                  |
+|-----------|-------|------------------------------|
+| `hours`   | `int` | UTC offset of the timestamps |
+
+```python
+from arana.timestamp import ZonedTimestamp
+
+print(ZonedTimestamp(-3).text())
 ```
 
 ### `arana.sync.rndm`

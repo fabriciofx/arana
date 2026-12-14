@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta, timezone
 from typing import final
 
 from playwright.async_api import Browser, Playwright
 
 from arana.aio.page import FingerprintedPages, Logged, Page
 from arana.console import Console, StdConsole
+from arana.timestamp import ZonedTimestamp
 
 
 class Session(ABC):
@@ -77,8 +77,7 @@ class Traced(Session):
         self.__console = console
 
     async def page(self, url: str) -> Page:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Creating a new page... ")
         page = Logged(
             await self.__origin.page(url), self.__hours, self.__console
@@ -87,8 +86,7 @@ class Traced(Session):
         return page
 
     async def close(self) -> None:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Closing browser {self.__name}... ")
         await self.__origin.close()
         self.__console.logln("done.")

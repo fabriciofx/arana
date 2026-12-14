@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
 from contextlib import suppress
-from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
 from arana.console import Console, StdConsole
 from arana.sync.response import Response
 from arana.sync.rndm import RandomWait
 from arana.sync.session import Session
+from arana.timestamp import ZonedTimestamp
 
 
 class Content(ABC):
@@ -75,8 +75,7 @@ class Logged(Content):
         return self.__origin.url()
 
     def refine(self, response: Response) -> dict[str, Any]:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
         data = self.__origin.refine(response)
         self.__console.logln("done.")

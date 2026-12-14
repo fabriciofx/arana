@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 from abc import ABC, abstractmethod
 from contextlib import suppress
-from datetime import datetime, timedelta, timezone
 from typing import final
 
 from browserforge.fingerprints import FingerprintGenerator
@@ -18,6 +17,7 @@ from arana.aio.response import NotFoundResponse, PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import Console, StdConsole
 from arana.rndm import RandomInt
+from arana.timestamp import ZonedTimestamp
 
 
 class Page(ABC):
@@ -182,37 +182,32 @@ class Logged(Page):
         return self.__origin.url()
 
     async def open(self) -> Response:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Opening '{self.url()}'... ")
         response = await self.__origin.open()
         self.__console.logln("done.")
         return response
 
     async def pause(self) -> None:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.logln(f"[{timestamp}] Page paused!")
         await self.__origin.pause()
 
     async def close(self) -> None:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Closing '{self.url()}'... ")
         await self.__origin.close()
         self.__console.logln("done.")
 
     async def reload(self) -> Response | None:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Reloading '{self.url()}'... ")
         response = await self.__origin.reload()
         self.__console.logln("done.")
         return response
 
     async def scroll(self, random_wait: RandomWait) -> bool:
-        zone = timezone(timedelta(hours=self.__hours))
-        timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
+        timestamp = ZonedTimestamp(self.__hours).text()
         self.__console.log(f"[{timestamp}] Scrolling '{self.url()}'... ")
         state = await self.__origin.scroll(random_wait)
         self.__console.logln("done.")
