@@ -45,6 +45,12 @@ where = ["src"]
 [tool.setuptools.package-data]
 "arana" = ["py.typed"]
 
+[tool.pyright]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "none"
+reportUnknownMemberType = "none"
+reportUnknownVariableType = "none"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
