@@ -106,8 +106,9 @@ asyncio.run(main())
 ## API Reference
 
 Every module of `arana.sync` and `arana.aio` defines an interface (an abstract
-class) and one or more implementations. `Logged` and `Retried` decorate both
-pages and contents, so it is better to import their modules
+class) and one or more implementations, except `arana.sync.rndm` and
+`arana.aio.rndm`, which only hold `RandomWait`. `Logged` and `Retried` decorate
+both pages and contents, so it is better to import their modules
 (`import arana.sync.page`) and use the qualified names
 (`arana.sync.page.Retried`, `arana.sync.content.Retried`) to avoid name
 clashes. The modules `arana.console`, `arana.config`, `arana.rndm` and
@@ -457,7 +458,7 @@ from arana.sync.engine import Chromium
 session = Sync(Chromium()).session()
 page = session.page("https://example.com")
 html = page.open().html()
-print(html.element("h1").text())
+print(html.element("p").text())
 print(html.evaluate("document.title"))
 page.close()
 session.close()
@@ -830,9 +831,10 @@ Like `arana.sync.pages.FingerprintedPages`, but its `page(url)` must be
 awaited. `arana.aio.navigator.Async` gives it to every session it opens, which is
 why `Session.page(url)` must be awaited too.
 
-| Parameter | Type                           | Description                   |
-|-----------|--------------------------------|-------------------------------|
-| `browser` | `playwright.async_api.Browser` | A launched Playwright browser |
+| Parameter      | Type                           | Description        |
+|----------------|--------------------------------|--------------------|
+| `browser`      | `playwright.async_api.Browser` | A launched browser |
+| `fingerprints` | `FingerprintGenerator`         | Fingerprint source |
 
 #### `arana.aio.rndm.RandomWait`
 
