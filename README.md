@@ -2,48 +2,70 @@
 
 ## Introduction
 
-Arana is an abstraction layer for web scrapers. At the moment arana abstracts
+Arana is an abstraction layer for web scrapers. Currently, Arana abstracts the
 Chromium, Firefox and WebKit browsers.
 
 ## Features
 
-- Provide an abstraction layer for web scrapers
-- Provide an abstraction for a browser (Chromium, Firefox or WebKit)
-- Provide a strong OOP composition API usage
-- Pass Cloudflare web scrap protection for sites
+- An abstraction layer for web scrapers
+- An abstraction for browsers (Chromium, Firefox and WebKit)
+- An object-oriented API based on composition (decorators)
+- Random browser fingerprints to get past Cloudflare's anti-scraping protection
 
 ## Requirements
 
-- Python 3.11 or newer.
+- Python 3.11 or newer
 
-## How to use
+## Installation
 
-Install it using `pip` command:
+Install it with `pip` in your project folder:
 
 ```bash
 pip install arana
 ```
 
-in your project folder.
+Arana uses [Playwright](https://playwright.dev/python/) under the hood, so you
+also need to install the browsers:
+
+```bash
+playwright install
+```
 
 ## Usage
 
-To access a web page using Chromium browser, you can use:
+To access a web page using the Chromium browser:
 
 ```python
-# Create a new Chromium browser
+from arana.browser import Chromium
+
 browser = Chromium()
-# Open the browser
 browser.open()
-# Create a new web page
-page = browser.page(url)
-# Open the web page
+page = browser.page("https://example.com")
 response = page.open()
-# Get the html content
 html = response.html().content()
-# Close the web page
 page.close()
-# Close the browser
+browser.close()
+```
+
+To use Firefox or WebKit instead, replace `Chromium` with `Firefox` or
+`Webkit`.
+
+### Decorators
+
+Behaviors are added by composing objects. For instance, to see the browser
+window, log every step and retry opening a page when it fails:
+
+```python
+import arana.browser
+import arana.page
+from arana.browser import Chromium, Headed
+
+browser = arana.browser.Logged(Headed(Chromium()))
+browser.open()
+page = arana.page.Retry(browser.page("https://example.com"))
+response = page.open()
+print(response.status())
+page.close()
 browser.close()
 ```
 
@@ -51,7 +73,7 @@ browser.close()
 
 The MIT License (MIT)
 
-Copyright (C) 2025 Fabrício Barros Cabral
+Copyright (C) 2025-2026 Fabrício Barros Cabral
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
