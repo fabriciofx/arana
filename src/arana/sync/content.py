@@ -12,6 +12,14 @@ from arana.sync.session import Session
 
 
 class Content(ABC):
+    """Data extracted from a page.
+
+    +---------------------------------------------------------+
+    | The meaningful data of the page at an url, refined from |
+    | its response.                                           |
+    +---------------------------------------------------------+
+    """
+
     @abstractmethod
     def url(self) -> str:
         pass
@@ -23,6 +31,14 @@ class Content(ABC):
 
 @final
 class ContentText(Content):
+    """Visible text of a page.
+
+    +-----------------------------------------------------+
+    | The text a reader sees in the body of a page, along |
+    | with the document it was read from.                 |
+    +-----------------------------------------------------+
+    """
+
     def __init__(self, url: str) -> None:
         self.__url = url
 
@@ -37,6 +53,14 @@ class ContentText(Content):
 
 @final
 class Logged(Content):
+    """Content that reports its refining.
+
+    +------------------------------------------------------+
+    | Writes a timestamped line, in a given timezone, to a |
+    | console around the refining of the content it wraps. |
+    +------------------------------------------------------+
+    """
+
     def __init__(
         self,
         content: Content,
@@ -61,6 +85,15 @@ class Logged(Content):
 
 @final
 class Retried(Content):
+    """Content that insists on being refined.
+
+    +-------------------------------------------------------------+
+    | When refining fails, opens a fresh page of the url in a     |
+    | session after a random wait and refines it again, up to a   |
+    | maximum of retries, answering empty data if it never works. |
+    +-------------------------------------------------------------+
+    """
+
     def __init__(
         self,
         content: Content,

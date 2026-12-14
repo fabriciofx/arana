@@ -10,6 +10,14 @@ from arana.sync.element import Element, PwElement
 
 
 class Frame(ABC):
+    """Frame of a page.
+
+    +------------------------------------------------------+
+    | An embedded document of a page, giving access to its |
+    | elements by selector, role or test id.               |
+    +------------------------------------------------------+
+    """
+
     @abstractmethod
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
@@ -29,6 +37,14 @@ class Frame(ABC):
 
 @final
 class PwFrame(Frame):
+    """Frame backed by a synchronous Playwright frame locator.
+
+    +------------------------------------------------------+
+    | An embedded document located by Playwright sync API, |
+    | handing out elements read from the browser.          |
+    +------------------------------------------------------+
+    """
+
     def __init__(self, frame: FrameLocator) -> None:
         self.__frame = frame
 

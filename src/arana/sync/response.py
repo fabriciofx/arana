@@ -7,6 +7,14 @@ from arana.sync.html import Html, PlainHtml
 
 
 class Response(ABC):
+    """Answer of a page that was opened.
+
+    +--------------------------------------------------------+
+    | The HTTP status and the document of a page, along with |
+    | the requested url.                                     |
+    +--------------------------------------------------------+
+    """
+
     @abstractmethod
     def status(self) -> int:
         pass
@@ -22,6 +30,14 @@ class Response(ABC):
 
 @final
 class PwResponse(Response):
+    """Answer received by a synchronous Playwright page.
+
+    +-----------------------------------------------------+
+    | The status a browser received when navigating to an |
+    | url, with the live document that came with it.      |
+    +-----------------------------------------------------+
+    """
+
     def __init__(self, status: int, html: Html, url: str) -> None:
         self.__status = status
         self.__html = html
@@ -39,6 +55,14 @@ class PwResponse(Response):
 
 @final
 class NotFoundResponse(Response):
+    """Answer of a page that could not be reached.
+
+    +-------------------------------------------------------+
+    | A 404 answer with a static document, standing for any |
+    | navigation that produced no response at all.          |
+    +-------------------------------------------------------+
+    """
+
     def __init__(self, url: str) -> None:
         self.__url = url
 

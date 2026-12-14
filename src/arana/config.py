@@ -14,11 +14,13 @@ from typing import Any, final
 
 
 class Config(ABC):
-    """Interface that represents a Config.
+    """Settings kept between runs of a scraper.
 
-    Returns:
-        Config: a Config
-
+    +------------------------------------------------------------+
+    | A dictionary of values that a scraper loads when it starts |
+    | and saves when it wants to remember them, such as the last |
+    | page it visited.                                           |
+    +------------------------------------------------------------+
     """
 
     @abstractmethod
@@ -54,11 +56,13 @@ class Config(ABC):
 
 @final
 class FileConfig(Config):
-    """A class that represents a Config.
+    """Settings stored in a JSON file.
 
-    Returns:
-        Config: a Config
-
+    +------------------------------------------------------------+
+    | A dictionary written as JSON to a file, which must exist   |
+    | before it is loaded, and is created or overwritten when it |
+    | is saved.                                                  |
+    +------------------------------------------------------------+
     """
 
     def __init__(self, filename: str = ".aranarc") -> None:
@@ -103,11 +107,12 @@ class FileConfig(Config):
 
 @final
 class FakeConfig(Config):
-    """A class that represents a Config.
+    """Settings kept in memory.
 
-    Returns:
-        Config: a Config
-
+    +--------------------------------------------------------------+
+    | A dictionary that lives only as long as the object, standing |
+    | for a configuration file in tests.                           |
+    +--------------------------------------------------------------+
     """
 
     def __init__(self, data: dict[str, Any]) -> None:

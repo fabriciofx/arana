@@ -19,6 +19,14 @@ from arana.sync.rndm import RandomWait
 
 
 class Page(ABC):
+    """Web page.
+
+    +-----------------------------------------------------------+
+    | A page of a browser bound to an url, which can be opened, |
+    | reloaded, scrolled, paused and closed.                    |
+    +-----------------------------------------------------------+
+    """
+
     @abstractmethod
     def url(self) -> str:
         pass
@@ -46,6 +54,15 @@ class Page(ABC):
 
 @final
 class PwPage(Page):
+    """Web page backed by the synchronous Playwright API.
+
+    +--------------------------------------------------------+
+    | A Playwright page living in its own browser context,   |
+    | disguised by a random fingerprint, so closing the page |
+    | also discards its cookies and storage.                 |
+    +--------------------------------------------------------+
+    """
+
     def __init__(self, browser: Browser, url: str) -> None:
         self.__fingerprints = FingerprintGenerator()
         self.__session = NewContext(
@@ -109,6 +126,14 @@ class PwPage(Page):
 
 @final
 class Logged(Page):
+    """Page that reports what it does.
+
+    +------------------------------------------------------------+
+    | Writes a timestamped line, in a given timezone, to a       |
+    | console before and after each action of the page it wraps. |
+    +------------------------------------------------------------+
+    """
+
     def __init__(
         self,
         page: Page,
@@ -162,6 +187,15 @@ class Logged(Page):
 
 @final
 class Retried(Page):
+    """Page that insists on opening.
+
+    +-----------------------------------------------------------+
+    | When opening fails, opens the page it wraps again after a |
+    | random wait, up to a maximum of retries, answering 404 if |
+    | it never succeeds.                                        |
+    +-----------------------------------------------------------+
+    """
+
     def __init__(
         self,
         page: Page,

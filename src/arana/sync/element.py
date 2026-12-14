@@ -10,6 +10,14 @@ if TYPE_CHECKING:
 
 
 class Element(ABC):
+    """Element of a page.
+
+    +------------------------------------------------------------+
+    | One or more nodes of a page matched by a selector, whose   |
+    | text, visibility and attributes are read from the browser. |
+    +------------------------------------------------------------+
+    """
+
     @abstractmethod
     def text(self) -> str:
         pass
@@ -41,6 +49,14 @@ class Element(ABC):
 
 @final
 class PwElement(Element):
+    """Element backed by a synchronous Playwright locator.
+
+    +-------------------------------------------------------+
+    | Nodes found by a Playwright locator of the sync API,  |
+    | reading the first match when the selector finds many. |
+    +-------------------------------------------------------+
+    """
+
     def __init__(self, locator: Locator) -> None:
         self.__locator = locator
 

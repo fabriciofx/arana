@@ -8,6 +8,14 @@ from typing import final
 
 @final
 class RandomInt:
+    """Source of random integers.
+
+    +------------------------------------------------------------+
+    | Draws one integer, or every integer shuffled, from a range |
+    | whose both ends are included.                              |
+    +------------------------------------------------------------+
+    """
+
     def value(self, start: int, end: int) -> int:
         """Generate a random integer number between two integer numbers inclusive.
 

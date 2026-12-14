@@ -8,6 +8,15 @@ from typing import final
 
 
 class Console(ABC):
+    """Place where a scraper writes its messages.
+
+    +----------------------------------------------------------+
+    | Two output streams: one for results and one for log      |
+    | messages, each written with or without a line break, and |
+    | readable back when they are kept.                        |
+    +----------------------------------------------------------+
+    """
+
     @abstractmethod
     def print(self, message: str) -> None:
         pass
@@ -35,7 +44,14 @@ class Console(ABC):
 
 @final
 class StdConsole(Console):
-    """Class to operate a console (stdout / stderr)."""
+    """Console of the running process.
+
+    +-----------------------------------------------------------+
+    | Writes results to the standard output and log messages to |
+    | the standard error, flushing them at once, and keeps      |
+    | nothing to read back.                                     |
+    +-----------------------------------------------------------+
+    """
 
     def print(self, message: str) -> None:
         """Print a message flushed and without end in stdout.
@@ -82,6 +98,14 @@ class StdConsole(Console):
 
 @final
 class FakeConsole(Console):
+    """Console kept in memory.
+
+    +---------------------------------------------------------+
+    | Collects every message written to it, so tests can read |
+    | back the results and the log messages.                  |
+    +---------------------------------------------------------+
+    """
+
     def __init__(self) -> None:
         self.__stdout: list[str] = []
         self.__stderr: list[str] = []

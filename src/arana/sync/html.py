@@ -11,6 +11,14 @@ from arana.sync.frame import Frame, PwFrame
 
 
 class Html(ABC):
+    """Document of a page.
+
+    +-------------------------------------------------------+
+    | The HTML of a page, giving access to its elements and |
+    | frames, its content and script evaluations.           |
+    +-------------------------------------------------------+
+    """
+
     @abstractmethod
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
@@ -42,6 +50,14 @@ class Html(ABC):
 
 @final
 class PwHtml(Html):
+    """Document backed by a synchronous Playwright page.
+
+    +-----------------------------------------------------+
+    | The live document of a Playwright sync page, always |
+    | reflecting the current state of the browser.        |
+    +-----------------------------------------------------+
+    """
+
     def __init__(self, pwpg: Pwpg) -> None:
         self.__pwpg = pwpg
 
@@ -72,6 +88,14 @@ class PwHtml(Html):
 
 @final
 class PlainHtml(Html):
+    """Document made of a fixed text.
+
+    +-------------------------------------------------------+
+    | A static HTML text with no browser behind it, so only |
+    | its content is available.                             |
+    +-------------------------------------------------------+
+    """
+
     def __init__(self, content: str) -> None:
         self.__content = content
 
