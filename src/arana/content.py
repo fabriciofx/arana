@@ -35,16 +35,20 @@ class ContentText(Content):
 
 class Logged(Content):
     def __init__(
-        self, content: Content, console: Console = StdConsole()
+        self,
+        content: Content,
+        hours: int = -3,
+        console: Console = StdConsole(),
     ) -> None:
         self.__origin = content
+        self.__hours = hours
         self.__console = console
 
     def url(self) -> str:
         return self.__origin.url()
 
     def refine(self, response: Response) -> dict[str, Any]:
-        zone = timezone(timedelta(hours=-3))
+        zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
         data = self.__origin.refine(response)

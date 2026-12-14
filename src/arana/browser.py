@@ -99,20 +99,24 @@ class Webkit(Browser):
 
 class Logged(Browser):
     def __init__(
-        self, browser: Browser, console: Console = StdConsole()
+        self,
+        browser: Browser,
+        hours: int = -3,
+        console: Console = StdConsole(),
     ) -> None:
         self.__origin = browser
+        self.__hours = hours
         self.__console = console
 
     def open(self, *, headless: bool = True) -> None:
-        zone = timezone(timedelta(hours=-3))
+        zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Opening browser {self.name()}... ")
         self.__origin.open(headless=headless)
         self.__console.logln("done.")
 
     def close(self) -> None:
-        zone = timezone(timedelta(hours=-3))
+        zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Closing browser {self.name()}... ")
         self.__origin.close()
@@ -122,10 +126,12 @@ class Logged(Browser):
         return self.__origin.name()
 
     def page(self, url: str) -> Page:
-        zone = timezone(timedelta(hours=-3))
+        zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Creating a new page... ")
-        page = arana.page.Logged(self.__origin.page(url), self.__console)
+        page = arana.page.Logged(
+            self.__origin.page(url), self.__hours, self.__console
+        )
         self.__console.logln("done.")
         return page
 

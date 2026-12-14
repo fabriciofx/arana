@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
+import random
 import re
+from datetime import datetime, timedelta, timezone
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.server import Daemon, FakeHttpsServer
@@ -70,7 +72,7 @@ def test_logged() -> None:
         f"-armazem-com-cozinha-jardim-arpoador-zona-oeste-zona-oeste"
         f"-sao-paulo-sp-250m2-id-2743779110/"
     )
-    page = arana.page.Logged(browser.page(url), console)
+    page = arana.page.Logged(browser.page(url), console=console)
     page.open()
     page.close()
     browser.close()
@@ -142,3 +144,22 @@ def test_retry_logged() -> None:
     page.close()
     browser.close()
     server.stop()
+
+
+def test_logs_timestamp_in_custom_timezone() -> None:
+    default = -3
+    hours = random.choice([hour for hour in range(-12, 15) if hour != default])
+    zone = timezone(timedelta(hours=hours))
+    console = FakeConsole()
+    browser = Chromium()
+    browser.open()
+    page = arana.page.Logged(
+        browser.page("https://www.example.com"), hours, console
+    )
+    before = datetime.now(zone).strftime("%H")
+    page.close()
+    after = datetime.now(zone).strftime("%H")
+    browser.close()
+    assert re.match(rf"\[({before}|{after}):", console.stderr()), (
+        f"Logged page ignored the {hours} hours timezone offset"
+    )
