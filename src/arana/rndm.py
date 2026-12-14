@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
+"""Generate random integer numbers."""
+
 import random
 from typing import final
-
-"""Generate random integer numbers."""
 
 
 @final

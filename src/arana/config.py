@@ -1,11 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
-"""Config: load and save config parameters from a config file.
-
-Returns:
-    Config: a Config
-
-"""
+"""Load and save the settings a scraper keeps between runs."""
 
 import json
 from abc import ABC, abstractmethod
@@ -25,30 +20,30 @@ class Config(ABC):
 
     @abstractmethod
     def load(self) -> dict[str, Any]:
-        """Load the config params.
+        """Load the settings.
 
         Returns:
-            dict[str, Any]: a dictionary with code and pages
+            dict[str, Any]: the settings as a dictionary
 
         """
         pass
 
     @abstractmethod
     def save(self, data: dict[str, Any]) -> None:
-        """Save the config params in a file.
+        """Save the settings, replacing the ones saved before.
 
         Args:
-            data: a dictionary with code and pages
+            data: the settings as a dictionary
 
         """
         pass
 
     @abstractmethod
     def __str__(self) -> str:
-        """Convert the object in a string.
+        """Describe where the settings are kept.
 
         Returns:
-            str: the config file content as a string
+            str: a textual description of the settings
 
         """
         pass
@@ -66,29 +61,29 @@ class FileConfig(Config):
     """
 
     def __init__(self, filename: str = ".aranarc") -> None:
-        """Initialize a Config.
+        """Initialize settings stored in a JSON file.
 
         Args:
-            filename (str, optional): The config filename. Defaults to
+            filename (str, optional): The path of the JSON file. Defaults to
             '.aranarc'.
 
         """
         self.__filename = filename
 
     def load(self) -> dict[str, Any]:
-        """Load the config params.
+        """Load the settings.
 
         Returns:
-            dict[str, Any]: a dictionary with code and pages
+            dict[str, Any]: the settings as a dictionary
 
         """
         return json.loads(Path(self.__filename).read_text(encoding="utf-8"))
 
     def save(self, data: dict[str, Any]) -> None:
-        """Save the config params in a file.
+        """Save the settings as JSON in the file, creating or overwriting it.
 
         Args:
-            data: a dictionary with code and pages
+            data: the settings as a dictionary
 
         """
         Path(self.__filename).write_text(
@@ -96,10 +91,10 @@ class FileConfig(Config):
         )
 
     def __str__(self) -> str:
-        """Convert the object in a string.
+        """Describe the file the settings are kept in.
 
         Returns:
-            str: the config file content as a string
+            str: the path of the JSON file
 
         """
         return self.__filename
@@ -119,28 +114,28 @@ class FakeConfig(Config):
         self.__data = data
 
     def load(self) -> dict[str, Any]:
-        """Load the config params.
+        """Load the settings.
 
         Returns:
-            dict[str, Any]: a dictionary with code and pages
+            dict[str, Any]: the settings as a dictionary
 
         """
         return self.__data
 
     def save(self, data: dict[str, Any]) -> None:
-        """Save the config params in a file.
+        """Keep the settings in memory, replacing the ones kept before.
 
         Args:
-            data: a dictionary with code and pages
+            data: the settings as a dictionary
 
         """
         self.__data = data
 
     def __str__(self) -> str:
-        """Convert the object in a string.
+        """Describe the settings kept in memory.
 
         Returns:
-            str: the config file content as a string
+            str: the settings as text
 
         """
         return str(self.__data)
