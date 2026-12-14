@@ -4,8 +4,7 @@ from abc import ABC, abstractmethod
 from contextlib import suppress
 from typing import final
 
-from playwright.sync_api import BrowserContext as Session
-from playwright.sync_api import Error as Failure
+from playwright.sync_api import BrowserContext, Error
 from playwright.sync_api import Page as Pwpg
 from playwright.sync_api import TimeoutError as Timeout
 
@@ -63,12 +62,12 @@ class PlaywrightPage(Page):
 
     def __init__(
         self,
-        session: Session,
+        context: BrowserContext,
         pwpg: Pwpg,
         url: str,
         random_int: RandomInt = RandomInt(),
     ) -> None:
-        self.__session = session
+        self.__context = context
         self.__pwpg = pwpg
         self.__url = url
         self.__random_int = random_int
@@ -79,7 +78,7 @@ class PlaywrightPage(Page):
     def open(self) -> Response:
         try:
             resp = self.__pwpg.goto(self.__url)
-        except Failure:
+        except Error:
             with suppress(Timeout):
                 self.__pwpg.wait_for_event("load", timeout=1000)
             raise
@@ -94,7 +93,7 @@ class PlaywrightPage(Page):
 
     def close(self) -> None:
         self.__pwpg.close()
-        self.__session.close()
+        self.__context.close()
 
     def reload(self) -> Response | None:
         resp = self.__pwpg.reload()

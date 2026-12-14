@@ -47,9 +47,9 @@ class FingerprintedPages(Pages):
         self.__fingerprints = fingerprints
 
     def page(self, url: str) -> Page:
-        session = NewContext(
+        context = NewContext(
             self.__browser,
             fingerprint=self.__fingerprints.generate(),
             ignore_https_errors=True,
         )
-        return PlaywrightPage(session, session.new_page(), url)
+        return PlaywrightPage(context, context.new_page(), url)

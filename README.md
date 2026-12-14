@@ -265,7 +265,7 @@ directly.
 
 | Parameter    | Type                                 | Description         |
 |--------------|--------------------------------------|---------------------|
-| `session`    | `playwright.sync_api.BrowserContext` | Its browser context |
+| `context`    | `playwright.sync_api.BrowserContext` | Its browser context |
 | `pwpg`       | `playwright.sync_api.Page`           | The Playwright page |
 | `url`        | `str`                                | The page URL        |
 | `random_int` | `RandomInt`                          | Picks scroll steps  |

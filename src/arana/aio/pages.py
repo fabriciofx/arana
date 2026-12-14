@@ -47,9 +47,9 @@ class FingerprintedPages(Pages):
         self.__fingerprints = fingerprints
 
     async def page(self, url: str) -> Page:
-        session = await AsyncNewContext(
+        context = await AsyncNewContext(
             self.__browser,
             fingerprint=self.__fingerprints.generate(),
             ignore_https_errors=True,
         )
-        return PlaywrightPage(session, await session.new_page(), url)
+        return PlaywrightPage(context, await context.new_page(), url)
