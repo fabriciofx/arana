@@ -60,12 +60,12 @@ class FileConfig(Config):
 
     """
 
-    def __init__(self, filename: str = ".zapspiderrc") -> None:
+    def __init__(self, filename: str = ".aranarc") -> None:
         """Initialize a Config.
 
         Args:
             filename (str, optional): The config filename. Defaults to
-            '.zapspcodeerrc'.
+            '.aranarc'.
 
         """
         self.__filename = filename
