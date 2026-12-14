@@ -7,45 +7,51 @@ from typing import Any, cast, final
 from playwright.async_api import FrameLocator as AsyncFrameLocator
 from playwright.sync_api import FrameLocator
 
-from arana.element import AsyncElement, AsyncPwElement, Element, PwElement
+from arana.element import (
+    AsyncElement,
+    AsyncPwElement,
+    SyncElement,
+    SyncPwElement,
+)
 
 
-class Frame(ABC):
+class SyncFrame(ABC):
     @abstractmethod
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         pass
 
     @abstractmethod
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         pass
 
     @abstractmethod
-    def by_test_id(self, test_id: str) -> Element:
+    def by_test_id(self, test_id: str) -> SyncElement:
         pass
 
 
-class PwFrame(Frame):
+@final
+class SyncPwFrame(SyncFrame):
     def __init__(self, frame: FrameLocator) -> None:
         self.__frame = frame
 
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
-    ) -> Element:
-        return PwElement(self.__frame.locator(selector, has_text=has_text))
+    ) -> SyncElement:
+        return SyncPwElement(self.__frame.locator(selector, has_text=has_text))
 
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
-    ) -> Element:
-        return PwElement(
+    ) -> SyncElement:
+        return SyncPwElement(
             self.__frame.get_by_role(role=cast("Any", role), name=name)
         )
 
-    def by_test_id(self, test_id: str) -> Element:
-        return PwElement(self.__frame.get_by_test_id(test_id))
+    def by_test_id(self, test_id: str) -> SyncElement:
+        return SyncPwElement(self.__frame.get_by_test_id(test_id))
 
 
 class AsyncFrame(ABC):

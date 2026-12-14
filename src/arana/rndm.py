@@ -8,6 +8,7 @@ from typing import final
 """Generate random integer numbers."""
 
 
+@final
 class RandomInt:
     def value(self, start: int, end: int) -> int:
         """Generate a random integer number between two integer numbers inclusive.
@@ -36,7 +37,8 @@ class RandomInt:
         return random.sample(range(start, end + 1), end - start + 1)
 
 
-class RandomWait:
+@final
+class SyncRandomWait:
     def __init__(self, min_secs: int = 1, max_secs: int = 10) -> None:
         self.__min_secs = min_secs
         self.__max_secs = max_secs

@@ -10,7 +10,7 @@ Returns:
 import json
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any
+from typing import Any, final
 
 
 class Config(ABC):
@@ -52,6 +52,7 @@ class Config(ABC):
         pass
 
 
+@final
 class FileConfig(Config):
     """A class that represents a Config.
 
@@ -100,6 +101,7 @@ class FileConfig(Config):
         return self.__filename
 
 
+@final
 class FakeConfig(Config):
     """A class that represents a Config.
 

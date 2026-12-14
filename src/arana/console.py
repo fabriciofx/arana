@@ -4,6 +4,7 @@
 
 import sys
 from abc import ABC, abstractmethod
+from typing import final
 
 
 class Console(ABC):
@@ -32,6 +33,7 @@ class Console(ABC):
         pass
 
 
+@final
 class StdConsole(Console):
     """Class to operate a console (stdout / stderr)."""
 
@@ -78,6 +80,7 @@ class StdConsole(Console):
         return ""
 
 
+@final
 class FakeConsole(Console):
     def __init__(self) -> None:
         self.__stdout: list[str] = []

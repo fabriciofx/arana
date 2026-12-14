@@ -13,14 +13,14 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 
 import arana.browser
 import arana.page
-from arana.browser import AsyncChromium, Chromium
+from arana.browser import AsyncChromium, SyncChromium
 from arana.console import FakeConsole
-from arana.rndm import AsyncRandomWait, RandomWait
+from arana.rndm import AsyncRandomWait, SyncRandomWait
 
 
 def test_url() -> None:
     url = "https://www.example.com"
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     page = browser.page(url)
     assert page.url() == url
@@ -28,7 +28,7 @@ def test_url() -> None:
 
 
 def test_not_open() -> None:
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     page = browser.page("https://www.example.com")
     page.close()
@@ -44,7 +44,7 @@ def test_scroll() -> None:
             )
         )
     )
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     server.start()
     url = (
@@ -52,7 +52,7 @@ def test_scroll() -> None:
     )
     page = browser.page(url)
     response = page.open()
-    done = page.scroll(RandomWait(0, 0))
+    done = page.scroll(SyncRandomWait(0, 0))
     assert response.status() == success_ok
     assert done
     page.close()
@@ -67,7 +67,7 @@ def test_logged() -> None:
         )
     )
     console = FakeConsole()
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     server.start()
     port = server.port()
@@ -76,7 +76,7 @@ def test_logged() -> None:
         f"-armazem-com-cozinha-jardim-arpoador-zona-oeste-zona-oeste"
         f"-sao-paulo-sp-250m2-id-2743779110/"
     )
-    page = arana.page.Logged(browser.page(url), console=console)
+    page = arana.page.SyncLogged(browser.page(url), console=console)
     page.open()
     page.close()
     browser.close()
@@ -106,11 +106,11 @@ def test_retry() -> None:
             )
         )
     )
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = arana.page.Retry(browser.page(url))
+    page = arana.page.SyncRetry(browser.page(url))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -134,11 +134,11 @@ def test_retry_logged() -> None:
             )
         )
     )
-    browser = arana.browser.Logged(Chromium())
+    browser = arana.browser.SyncLogged(SyncChromium())
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = arana.page.Retry(browser.page(url))
+    page = arana.page.SyncRetry(browser.page(url))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -155,9 +155,9 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
-    page = arana.page.Logged(
+    page = arana.page.SyncLogged(
         browser.page("https://www.example.com"), hours, console
     )
     before = datetime.now(zone).strftime("%H")

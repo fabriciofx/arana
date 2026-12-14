@@ -8,14 +8,14 @@ from datetime import datetime, timedelta, timezone
 from fake_https_server.request import ContentGet
 from fake_https_server.server import Daemon, FakeHttpsServer
 
-from arana.browser import AsyncChromium, Chromium
+from arana.browser import AsyncChromium, SyncChromium
 from arana.console import FakeConsole
 from arana.content import (
     AsyncContentText,
     AsyncLogged,
     AsyncRetry,
-    ContentText,
-    Logged,
+    SyncContentText,
+    SyncLogged,
 )
 from arana.response import AsyncNotFoundResponse
 from arana.rndm import AsyncRandomWait
@@ -24,14 +24,14 @@ from arana.rndm import AsyncRandomWait
 def test_refine() -> None:
     success_ok = 200
     text = "It works!"
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
     page = browser.page(url)
     response = page.open()
-    result = ContentText(url).refine(response)
+    result = SyncContentText(url).refine(response)
     assert response.status() == success_ok
     assert result["text"] == text
     page.close()
@@ -44,7 +44,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     server = Daemon(FakeHttpsServer(ContentGet("Zé Grilo")))
     server.start()
@@ -52,7 +52,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     page = browser.page(url)
     response = page.open()
     before = datetime.now(zone).strftime("%H")
-    Logged(ContentText(url), hours, console).refine(response)
+    SyncLogged(SyncContentText(url), hours, console).refine(response)
     after = datetime.now(zone).strftime("%H")
     page.close()
     server.stop()

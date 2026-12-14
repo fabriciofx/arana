@@ -7,25 +7,30 @@ from typing import Any, cast, final
 from playwright.async_api import Page as AsyncPwpg
 from playwright.sync_api import Page as Pwpg
 
-from arana.element import AsyncElement, AsyncPwElement, Element, PwElement
-from arana.frame import AsyncFrame, AsyncPwFrame, Frame, PwFrame
+from arana.element import (
+    AsyncElement,
+    AsyncPwElement,
+    SyncElement,
+    SyncPwElement,
+)
+from arana.frame import AsyncFrame, AsyncPwFrame, SyncFrame, SyncPwFrame
 
 
-class Html(ABC):
+class SyncHtml(ABC):
     @abstractmethod
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         pass
 
     @abstractmethod
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         pass
 
     @abstractmethod
-    def by_test_id(self, test_id: str) -> Element:
+    def by_test_id(self, test_id: str) -> SyncElement:
         pass
 
     @abstractmethod
@@ -37,28 +42,29 @@ class Html(ABC):
         pass
 
     @abstractmethod
-    def frame(self, selector: str) -> Frame:
+    def frame(self, selector: str) -> SyncFrame:
         pass
 
 
-class PwHtml(Html):
+@final
+class SyncPwHtml(SyncHtml):
     def __init__(self, pwpg: Pwpg) -> None:
         self.__pwpg = pwpg
 
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
-    ) -> Element:
-        return PwElement(self.__pwpg.locator(selector, has_text=has_text))
+    ) -> SyncElement:
+        return SyncPwElement(self.__pwpg.locator(selector, has_text=has_text))
 
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
-    ) -> Element:
-        return PwElement(
+    ) -> SyncElement:
+        return SyncPwElement(
             self.__pwpg.get_by_role(role=cast("Any", role), name=name)
         )
 
-    def by_test_id(self, test_id: str) -> Element:
-        return PwElement(self.__pwpg.get_by_test_id(test_id))
+    def by_test_id(self, test_id: str) -> SyncElement:
+        return SyncPwElement(self.__pwpg.get_by_test_id(test_id))
 
     def content(self) -> str:
         return self.__pwpg.content()
@@ -66,27 +72,28 @@ class PwHtml(Html):
     def evaluate(self, expression: str) -> Any:
         return self.__pwpg.evaluate(expression)
 
-    def frame(self, selector: str) -> Frame:
-        return PwFrame(self.__pwpg.frame_locator(selector))
+    def frame(self, selector: str) -> SyncFrame:
+        return SyncPwFrame(self.__pwpg.frame_locator(selector))
 
 
-class PlainHtml(Html):
+@final
+class SyncPlainHtml(SyncHtml):
     def __init__(self, content: str) -> None:
         self.__content = content
 
     def element(
         self, selector: str, *, has_text: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         msg = "PlainHtml does not support element()"
         raise NotImplementedError(msg)
 
     def by_role(
         self, role: str, *, name: str | Pattern[str] | None = None
-    ) -> Element:
+    ) -> SyncElement:
         msg = "PlainHtml does not support by_role()"
         raise NotImplementedError(msg)
 
-    def by_test_id(self, test_id: str) -> Element:
+    def by_test_id(self, test_id: str) -> SyncElement:
         msg = "PlainHtml does not support by_test_id()"
         raise NotImplementedError(msg)
 
@@ -97,7 +104,7 @@ class PlainHtml(Html):
         msg = "PlainHtml does not support evaluate()"
         raise NotImplementedError(msg)
 
-    def frame(self, selector: str) -> Frame:
+    def frame(self, selector: str) -> SyncFrame:
         msg = "PlainHtml does not support frame()"
         raise NotImplementedError(msg)
 

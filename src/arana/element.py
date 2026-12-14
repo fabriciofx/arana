@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from playwright.sync_api import Locator
 
 
-class Element(ABC):
+class SyncElement(ABC):
     @abstractmethod
     def text(self) -> str:
         pass
@@ -32,7 +32,7 @@ class Element(ABC):
         pass
 
     @abstractmethod
-    def nth(self, index: int) -> Element:
+    def nth(self, index: int) -> SyncElement:
         pass
 
     @abstractmethod
@@ -40,7 +40,8 @@ class Element(ABC):
         pass
 
 
-class PwElement(Element):
+@final
+class SyncPwElement(SyncElement):
     def __init__(self, locator: Locator) -> None:
         self.__locator = locator
 
@@ -64,8 +65,8 @@ class PwElement(Element):
     def count(self) -> int:
         return self.__locator.count()
 
-    def nth(self, index: int) -> Element:
-        return PwElement(self.__locator.nth(index))
+    def nth(self, index: int) -> SyncElement:
+        return SyncPwElement(self.__locator.nth(index))
 
     def attribute(self, name: str) -> str:
         attribute: str | None = self.__locator.get_attribute(name)

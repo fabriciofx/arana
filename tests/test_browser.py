@@ -14,35 +14,35 @@ from arana.browser import (
     AsyncFirefox,
     AsyncLogged,
     AsyncWebkit,
-    Chromium,
-    Firefox,
-    Logged,
-    Webkit,
+    SyncChromium,
+    SyncFirefox,
+    SyncLogged,
+    SyncWebkit,
 )
 from arana.console import FakeConsole
 
 
 def test_chromium() -> None:
-    browser = Chromium()
+    browser = SyncChromium()
     browser.open()
     browser.close()
 
 
 def test_firefox() -> None:
-    browser = Firefox()
+    browser = SyncFirefox()
     browser.open()
     browser.close()
 
 
 def test_webkit() -> None:
-    browser = Webkit()
+    browser = SyncWebkit()
     browser.open()
     browser.close()
 
 
 def test_logged() -> None:
     console = FakeConsole()
-    browser = Logged(Chromium(), console=console)
+    browser = SyncLogged(SyncChromium(), console=console)
     browser.open()
     browser.close()
     assert re.search(
@@ -59,7 +59,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     hours = random.choice([hour for hour in range(-12, 15) if hour != default])
     zone = timezone(timedelta(hours=hours))
     console = FakeConsole()
-    browser = Logged(Chromium(), hours, console)
+    browser = SyncLogged(SyncChromium(), hours, console)
     before = datetime.now(zone).strftime("%H")
     browser.open()
     browser.close()

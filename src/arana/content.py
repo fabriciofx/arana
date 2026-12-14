@@ -4,39 +4,41 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from typing import Any, final
 
-from arana.browser import AsyncBrowser, Browser
+from arana.browser import AsyncBrowser, SyncBrowser
 from arana.console import Console, StdConsole
-from arana.response import AsyncResponse, Response
-from arana.rndm import AsyncRandomWait, RandomWait
+from arana.response import AsyncResponse, SyncResponse
+from arana.rndm import AsyncRandomWait, SyncRandomWait
 
 
-class Content(ABC):
+class SyncContent(ABC):
     @abstractmethod
     def url(self) -> str:
         pass
 
     @abstractmethod
-    def refine(self, response: Response) -> dict[str, Any]:
+    def refine(self, response: SyncResponse) -> dict[str, Any]:
         pass
 
 
-class ContentText(Content):
+@final
+class SyncContentText(SyncContent):
     def __init__(self, url: str) -> None:
         self.__url = url
 
     def url(self) -> str:
         return self.__url
 
-    def refine(self, response: Response) -> dict[str, Any]:
+    def refine(self, response: SyncResponse) -> dict[str, Any]:
         html = response.html()
         text = html.evaluate("document.body.innerText")
         return {"html": html, "text": text}
 
 
-class Logged(Content):
+@final
+class SyncLogged(SyncContent):
     def __init__(
         self,
-        content: Content,
+        content: SyncContent,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -47,7 +49,7 @@ class Logged(Content):
     def url(self) -> str:
         return self.__origin.url()
 
-    def refine(self, response: Response) -> dict[str, Any]:
+    def refine(self, response: SyncResponse) -> dict[str, Any]:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Refining '{self.url()}'... ")
@@ -56,12 +58,13 @@ class Logged(Content):
         return data
 
 
-class Retry(Content):
+@final
+class SyncRetry(SyncContent):
     def __init__(
         self,
-        content: Content,
-        browser: Browser,
-        random_wait: RandomWait = RandomWait(2, 3),
+        content: SyncContent,
+        browser: SyncBrowser,
+        random_wait: SyncRandomWait = SyncRandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:
         self.__origin = content
@@ -72,7 +75,7 @@ class Retry(Content):
     def url(self) -> str:
         return self.__origin.url()
 
-    def refine(self, response: Response) -> dict[str, Any]:
+    def refine(self, response: SyncResponse) -> dict[str, Any]:
         data: dict[str, Any] = {}
         status_ok = 200
         try:

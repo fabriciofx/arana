@@ -3,16 +3,16 @@
 from abc import ABC, abstractmethod
 from typing import final
 
-from arana.html import AsyncHtml, AsyncPlainHtml, Html, PlainHtml
+from arana.html import AsyncHtml, AsyncPlainHtml, SyncHtml, SyncPlainHtml
 
 
-class Response(ABC):
+class SyncResponse(ABC):
     @abstractmethod
     def status(self) -> int:
         pass
 
     @abstractmethod
-    def html(self) -> Html:
+    def html(self) -> SyncHtml:
         pass
 
     @abstractmethod
@@ -20,8 +20,9 @@ class Response(ABC):
         pass
 
 
-class PwResponse(Response):
-    def __init__(self, status: int, html: Html, url: str) -> None:
+@final
+class SyncPwResponse(SyncResponse):
+    def __init__(self, status: int, html: SyncHtml, url: str) -> None:
         self.__status = status
         self.__html = html
         self.__url = url
@@ -29,22 +30,23 @@ class PwResponse(Response):
     def status(self) -> int:
         return self.__status
 
-    def html(self) -> Html:
+    def html(self) -> SyncHtml:
         return self.__html
 
     def url(self) -> str:
         return self.__url
 
 
-class NotFoundResponse(Response):
+@final
+class SyncNotFoundResponse(SyncResponse):
     def __init__(self, url: str) -> None:
         self.__url = url
 
     def status(self) -> int:
         return 404
 
-    def html(self) -> Html:
-        return PlainHtml("<html><body><h1>Not Found</h1></body></html>")
+    def html(self) -> SyncHtml:
+        return SyncPlainHtml("<html><body><h1>Not Found</h1></body></html>")
 
     def url(self) -> str:
         return self.__url

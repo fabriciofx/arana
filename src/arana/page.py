@@ -16,25 +16,25 @@ from playwright.async_api import Page as AsyncPwpg
 from playwright.sync_api import Browser as Rocket
 
 from arana.console import Console, StdConsole
-from arana.html import AsyncPwHtml, PwHtml
+from arana.html import AsyncPwHtml, SyncPwHtml
 from arana.response import (
     AsyncNotFoundResponse,
     AsyncPwResponse,
     AsyncResponse,
-    NotFoundResponse,
-    PwResponse,
-    Response,
+    SyncNotFoundResponse,
+    SyncPwResponse,
+    SyncResponse,
 )
-from arana.rndm import AsyncRandomWait, RandomInt, RandomWait
+from arana.rndm import AsyncRandomWait, RandomInt, SyncRandomWait
 
 
-class Page(ABC):
+class SyncPage(ABC):
     @abstractmethod
     def url(self) -> str:
         pass
 
     @abstractmethod
-    def open(self) -> Response:
+    def open(self) -> SyncResponse:
         pass
 
     @abstractmethod
@@ -46,15 +46,16 @@ class Page(ABC):
         pass
 
     @abstractmethod
-    def reload(self) -> Response | None:
+    def reload(self) -> SyncResponse | None:
         pass
 
     @abstractmethod
-    def scroll(self, random_wait: RandomWait) -> bool:
+    def scroll(self, random_wait: SyncRandomWait) -> bool:
         pass
 
 
-class PwPage(Page):
+@final
+class SyncPwPage(SyncPage):
     def __init__(self, rocket: Rocket, url: str) -> None:
         self.__fingerprints = FingerprintGenerator()
         self.__session = NewContext(
@@ -73,12 +74,14 @@ class PwPage(Page):
     def url(self) -> str:
         return self.__url
 
-    def open(self) -> Response:
+    def open(self) -> SyncResponse:
         self.__pwpg.wait_for_load_state()
         resp = self.__pwpg.goto(self.__url)
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
-        return NotFoundResponse(self.__url)
+            return SyncPwResponse(
+                resp.status, SyncPwHtml(self.__pwpg), self.__url
+            )
+        return SyncNotFoundResponse(self.__url)
 
     def pause(self) -> None:
         self.__pwpg.wait_for_event("close", timeout=0)
@@ -87,13 +90,15 @@ class PwPage(Page):
         self.__pwpg.close()
         self.__session.close()
 
-    def reload(self) -> Response | None:
+    def reload(self) -> SyncResponse | None:
         resp = self.__pwpg.reload()
         if resp is not None:
-            return PwResponse(resp.status, PwHtml(self.__pwpg), self.__url)
+            return SyncPwResponse(
+                resp.status, SyncPwHtml(self.__pwpg), self.__url
+            )
         return None
 
-    def scroll(self, random_wait: RandomWait) -> bool:
+    def scroll(self, random_wait: SyncRandomWait) -> bool:
         random_int = RandomInt()
         scroll_height = self.__pwpg.evaluate(
             "window.document.documentElement.scrollHeight"
@@ -114,10 +119,11 @@ class PwPage(Page):
         return True
 
 
-class Logged(Page):
+@final
+class SyncLogged(SyncPage):
     def __init__(
         self,
-        page: Page,
+        page: SyncPage,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -128,7 +134,7 @@ class Logged(Page):
     def url(self) -> str:
         return self.__origin.url()
 
-    def open(self) -> Response:
+    def open(self) -> SyncResponse:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Opening '{self.url()}'... ")
@@ -149,7 +155,7 @@ class Logged(Page):
         self.__origin.close()
         self.__console.logln("done.")
 
-    def reload(self) -> Response | None:
+    def reload(self) -> SyncResponse | None:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Reloading '{self.url()}'... ")
@@ -157,7 +163,7 @@ class Logged(Page):
         self.__console.logln("done.")
         return response
 
-    def scroll(self, random_wait: RandomWait) -> bool:
+    def scroll(self, random_wait: SyncRandomWait) -> bool:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Scrolling '{self.url()}'... ")
@@ -166,11 +172,12 @@ class Logged(Page):
         return state
 
 
-class Retry(Page):
+@final
+class SyncRetry(SyncPage):
     def __init__(
         self,
-        page: Page,
-        random_wait: RandomWait = RandomWait(2, 3),
+        page: SyncPage,
+        random_wait: SyncRandomWait = SyncRandomWait(2, 3),
         max_retries: int = 10,
     ) -> None:
         self.__origin = page
@@ -180,8 +187,8 @@ class Retry(Page):
     def url(self) -> str:
         return self.__origin.url()
 
-    def open(self) -> Response:
-        response: Response | None
+    def open(self) -> SyncResponse:
+        response: SyncResponse | None
         try:
             response = self.__origin.open()
         except Exception:
@@ -196,7 +203,7 @@ class Retry(Page):
                     continue
                 break
         if response is None:
-            return NotFoundResponse(self.url())
+            return SyncNotFoundResponse(self.url())
         return response
 
     def pause(self) -> None:
@@ -205,10 +212,10 @@ class Retry(Page):
     def close(self) -> None:
         self.__origin.close()
 
-    def reload(self) -> Response | None:
+    def reload(self) -> SyncResponse | None:
         return self.__origin.reload()
 
-    def scroll(self, random_wait: RandomWait) -> bool:
+    def scroll(self, random_wait: SyncRandomWait) -> bool:
         return self.__origin.scroll(random_wait)
 
 

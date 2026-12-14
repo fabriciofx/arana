@@ -11,10 +11,10 @@ from playwright.sync_api import sync_playwright
 
 import arana.page
 from arana.console import Console, StdConsole
-from arana.page import AsyncFingerprintedPages, AsyncPage, Page, PwPage
+from arana.page import AsyncFingerprintedPages, AsyncPage, SyncPage, SyncPwPage
 
 
-class Browser(ABC):
+class SyncBrowser(ABC):
     @abstractmethod
     def open(self, *, headless: bool = True) -> None:
         pass
@@ -28,14 +28,15 @@ class Browser(ABC):
         pass
 
     @abstractmethod
-    def page(self, url: str) -> Page:
+    def page(self, url: str) -> SyncPage:
         pass
 
 
-class Chromium(Browser):
+@final
+class SyncChromium(SyncBrowser):
     def __init__(self) -> None:
         self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
+        self.__pages: list[SyncPage] = []
 
     def open(self, *, headless: bool = True) -> None:
         self.__rocket = self.__playwright.chromium.launch(headless=headless)
@@ -49,16 +50,17 @@ class Chromium(Browser):
     def name(self) -> str:
         return "Chromium"
 
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
+    def page(self, url: str) -> SyncPage:
+        page = SyncPwPage(self.__rocket, url)
         self.__pages.append(page)
         return page
 
 
-class Firefox(Browser):
+@final
+class SyncFirefox(SyncBrowser):
     def __init__(self) -> None:
         self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
+        self.__pages: list[SyncPage] = []
 
     def open(self, *, headless: bool = True) -> None:
         self.__rocket = self.__playwright.firefox.launch(headless=headless)
@@ -72,16 +74,17 @@ class Firefox(Browser):
     def name(self) -> str:
         return "Firefox"
 
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
+    def page(self, url: str) -> SyncPage:
+        page = SyncPwPage(self.__rocket, url)
         self.__pages.append(page)
         return page
 
 
-class Webkit(Browser):
+@final
+class SyncWebkit(SyncBrowser):
     def __init__(self) -> None:
         self.__playwright = sync_playwright().start()
-        self.__pages: list[Page] = []
+        self.__pages: list[SyncPage] = []
 
     def open(self, *, headless: bool = True) -> None:
         self.__rocket = self.__playwright.webkit.launch(headless=headless)
@@ -95,16 +98,17 @@ class Webkit(Browser):
     def name(self) -> str:
         return "Webkit"
 
-    def page(self, url: str) -> Page:
-        page = PwPage(self.__rocket, url)
+    def page(self, url: str) -> SyncPage:
+        page = SyncPwPage(self.__rocket, url)
         self.__pages.append(page)
         return page
 
 
-class Logged(Browser):
+@final
+class SyncLogged(SyncBrowser):
     def __init__(
         self,
-        browser: Browser,
+        browser: SyncBrowser,
         hours: int = -3,
         console: Console = StdConsole(),
     ) -> None:
@@ -129,19 +133,20 @@ class Logged(Browser):
     def name(self) -> str:
         return self.__origin.name()
 
-    def page(self, url: str) -> Page:
+    def page(self, url: str) -> SyncPage:
         zone = timezone(timedelta(hours=self.__hours))
         timestamp = datetime.now(zone).strftime("%H:%M:%S.%f")
         self.__console.log(f"[{timestamp}] Creating a new page... ")
-        page = arana.page.Logged(
+        page = arana.page.SyncLogged(
             self.__origin.page(url), self.__hours, self.__console
         )
         self.__console.logln("done.")
         return page
 
 
-class Headed(Browser):
-    def __init__(self, browser: Browser) -> None:
+@final
+class SyncHeaded(SyncBrowser):
+    def __init__(self, browser: SyncBrowser) -> None:
         self.__origin = browser
 
     def open(self, *, headless: bool = True) -> None:
@@ -153,7 +158,7 @@ class Headed(Browser):
     def name(self) -> str:
         return self.__origin.name()
 
-    def page(self, url: str) -> Page:
+    def page(self, url: str) -> SyncPage:
         return self.__origin.page(url)
 
 

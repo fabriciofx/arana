@@ -3,49 +3,49 @@
 skinparam classAttributeIconSize 0
 hide empty members
 
-interface Element {
+interface SyncElement {
     text(): str
     texts(): list[str]
     visible(): bool
     click(): None
-    nth(index: int): Element
+    nth(index: int): SyncElement
 }
 
-interface Frame {
-    element(selector: str, *, has_text: str): Element
-    by_role(role: str, *, name: str): Element
-    by_test_id(test_id: str): Element
+interface SyncFrame {
+    element(selector: str, *, has_text: str): SyncElement
+    by_role(role: str, *, name: str): SyncElement
+    by_test_id(test_id: str): SyncElement
 }
 
-interface Html {
-    element(selector: str, *, has_text: str): Element
-    by_role(role: str, *, name: str): Element
-    by_test_id(test_id: str): Element
+interface SyncHtml {
+    element(selector: str, *, has_text: str): SyncElement
+    by_role(role: str, *, name: str): SyncElement
+    by_test_id(test_id: str): SyncElement
     content(): str
     evaluate(expression: str): Any
-    frame(selector: str): Frame
+    frame(selector: str): SyncFrame
 }
 
-interface Response {
+interface SyncResponse {
     status(): int
-    html(): Html
+    html(): SyncHtml
     url(): str
 }
 
-interface Page {
+interface SyncPage {
     url(): str
-    open(): Response
+    open(): SyncResponse
     pause(): None
     close(): None
-    reload(): Response
-    scroll(random_wait: RandomWait): bool
+    reload(): SyncResponse
+    scroll(random_wait: SyncRandomWait): bool
 }
 
-interface Browser {
+interface SyncBrowser {
     open(headless: bool = True): None
     close(): None
     name(): str
-    page(url: str): Page
+    page(url: str): SyncPage
 }
 
 interface Config {
@@ -62,9 +62,9 @@ interface Console {
     stderr(): str
 }
 
-interface Content {
+interface SyncContent {
     url(): str
-    refine(response: Response): dict[str, Any]
+    refine(response: SyncResponse): dict[str, Any]
 }
 
 class RandomInt {
@@ -72,27 +72,27 @@ class RandomInt {
     values(start: int, end: int): list[int]
 }
 
-class RandomWait {
+class SyncRandomWait {
     run(): None
 }
 
-class PwElement
+class SyncPwElement
 
-class PwFrame
+class SyncPwFrame
 
-class PwHtml
+class SyncPwHtml
 
-class PwResponse
+class SyncPwResponse
 
-class PwPage
-class "Logged" as LoggedPage
-class "Retry" as RetryPage
+class SyncPwPage
+class "SyncLogged" as LoggedPage
+class "SyncRetry" as RetryPage
 
-class Chromium
-class Firefox
-class Webkit
-class Headed
-class "Logged" as LoggedBrowser
+class SyncChromium
+class SyncFirefox
+class SyncWebkit
+class SyncHeaded
+class "SyncLogged" as LoggedBrowser
 
 class FileConfig
 class FakeConfig
@@ -100,27 +100,27 @@ class FakeConfig
 class StdConsole
 class FakeConsole
 
-class ContentText
-class "Logged" as LoggedContent
-class "Retry" as RetryContent
+class SyncContentText
+class "SyncLogged" as LoggedContent
+class "SyncRetry" as RetryContent
 
-Element <|.. PwElement
+SyncElement <|.. SyncPwElement
 
-Frame <|.. PwFrame
+SyncFrame <|.. SyncPwFrame
 
-Html <|.. PwHtml
+SyncHtml <|.. SyncPwHtml
 
-Response <|.. PwResponse
+SyncResponse <|.. SyncPwResponse
 
-Page <|.. PwPage
-Page <|.. LoggedPage
-Page <|.. RetryPage
+SyncPage <|.. SyncPwPage
+SyncPage <|.. LoggedPage
+SyncPage <|.. RetryPage
 
-Browser <|.. Chromium
-Browser <|.. Firefox
-Browser <|.. Webkit
-Browser <|.. LoggedBrowser
-Browser <|.. Headed
+SyncBrowser <|.. SyncChromium
+SyncBrowser <|.. SyncFirefox
+SyncBrowser <|.. SyncWebkit
+SyncBrowser <|.. LoggedBrowser
+SyncBrowser <|.. SyncHeaded
 
 Config <|.. FileConfig
 Config <|.. FakeConfig
@@ -128,19 +128,19 @@ Config <|.. FakeConfig
 Console <|.. StdConsole
 Console <|.. FakeConsole
 
-Content <|.. ContentText
-Content <|.. LoggedContent
-Content <|.. RetryContent
+SyncContent <|.. SyncContentText
+SyncContent <|.. LoggedContent
+SyncContent <|.. RetryContent
 
-Frame <.. Html
-Element <.. Html
-Response <.. Page
-Page <.. Browser
-RandomWait <.. Page
-RandomInt <.. Page
+SyncFrame <.. SyncHtml
+SyncElement <.. SyncHtml
+SyncResponse <.. SyncPage
+SyncPage <.. SyncBrowser
+SyncRandomWait <.. SyncPage
+RandomInt <.. SyncPage
 
-Response <.. Content
-Html <-- Response
+SyncResponse <.. SyncContent
+SyncHtml <-- SyncResponse
 
 Console <-- LoggedBrowser
 Console <-- LoggedPage
