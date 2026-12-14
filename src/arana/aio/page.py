@@ -222,7 +222,7 @@ class Logged(Page):
 
 
 @final
-class Retry(Page):
+class Retried(Page):
     """Asynchronous page that insists on opening.
 
     +-------------------------------------------------------------+

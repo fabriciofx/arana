@@ -84,7 +84,7 @@ class Logged(Content):
 
 
 @final
-class Retry(Content):
+class Retried(Content):
     """Asynchronous content that insists on being refined.
 
     +-------------------------------------------------------------+

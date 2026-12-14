@@ -80,7 +80,7 @@ class NotFoundResponse
 class PwPage
 class FingerprintedPages
 class "Logged" as LoggedPage
-class "Retry" as RetryPage
+class "Retried" as RetriedPage
 
 class Async
 class Chromium
@@ -91,7 +91,7 @@ class Instrumented
 
 class ContentText
 class "Logged" as LoggedContent
-class "Retry" as RetryContent
+class "Retried" as RetriedContent
 
 Element <|.. PwElement
 
@@ -105,7 +105,7 @@ Response <|.. NotFoundResponse
 
 Page <|.. PwPage
 Page <|.. LoggedPage
-Page <|.. RetryPage
+Page <|.. RetriedPage
 
 Pages <|.. FingerprintedPages
 
@@ -119,7 +119,7 @@ Navigator <|.. Headed
 
 Content <|.. ContentText
 Content <|.. LoggedContent
-Content <|.. RetryContent
+Content <|.. RetriedContent
 
 Frame <.. Html
 Element <.. Html
@@ -130,7 +130,7 @@ Engine <-- Async
 RandomWait <.. Page
 
 Response <.. Content
-Navigator <-- RetryContent
+Navigator <-- RetriedContent
 Html <-- Response
 
 Console <-- Instrumented

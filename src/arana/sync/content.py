@@ -60,7 +60,7 @@ class Logged(Content):
 
 
 @final
-class Retry(Content):
+class Retried(Content):
     def __init__(
         self,
         content: Content,

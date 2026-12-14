@@ -13,7 +13,7 @@ from fake_https_server.request import ContentGet, Request
 from fake_https_server.retries import Retries, SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
-from arana.aio.content import Content, ContentText, Logged, Retry
+from arana.aio.content import Content, ContentText, Logged, Retried
 from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
 from arana.aio.navigator import Async, Navigator
@@ -166,7 +166,7 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     )
 
 
-async def test_async_retry_refines_again_from_a_new_page() -> None:
+async def test_async_retried_refines_again_from_a_new_page() -> None:
     text = f"Once again {random.randint(1, 99999)}"
     server = Daemon(FakeHttpsServer(ContentGet(text)))
     server.start()
@@ -174,17 +174,17 @@ async def test_async_retry_refines_again_from_a_new_page() -> None:
     browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        result = await Retry(
+        result = await Retried(
             ContentText(url), browser, RandomWait(0, 0), 3
         ).refine(NotFoundResponse(url))
         await browser.close()
     server.stop()
     assert result["text"] == text, (
-        "Retry content did not refine again from a fresh page"
+        "Retried content did not refine again from a fresh page"
     )
 
 
-async def test_async_retry_refines_again_after_unavailable_answers() -> None:
+async def test_async_retried_refines_again_after_unavailable_answers() -> None:
     text = f"Back online {random.randint(1, 99999)}"
     server = Daemon(
         FakeHttpsServer(
@@ -201,17 +201,17 @@ async def test_async_retry_refines_again_after_unavailable_answers() -> None:
     browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        result = await Retry(
+        result = await Retried(
             ContentText(url), browser, RandomWait(0, 0), 5
         ).refine(NotFoundResponse(url))
         await browser.close()
     server.stop()
     assert result.get("text") == text, (
-        "Retry content gave up after an unavailable answer"
+        "Retried content gave up after an unavailable answer"
     )
 
 
-async def test_async_retry_gives_up_when_retries_run_out() -> None:
+async def test_async_retried_gives_up_when_retries_run_out() -> None:
     retries = random.randint(1, 3)
     server = Daemon(
         FakeHttpsServer(
@@ -226,26 +226,26 @@ async def test_async_retry_gives_up_when_retries_run_out() -> None:
     browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        result = await Retry(
+        result = await Retried(
             ContentText(url), browser, RandomWait(0, 0), retries
         ).refine(NotFoundResponse(url))
         await browser.close()
     server.stop()
     assert result == {}, (
-        f"Retry content kept refining after its {retries} retries"
+        f"Retried content kept refining after its {retries} retries"
     )
 
 
-async def test_async_retry_closes_every_page_it_opens() -> None:
+async def test_async_retried_closes_every_page_it_opens() -> None:
     url = f"https://localhost/{random.randint(1, 99999)}"
     created: list[str] = []
     closed: list[str] = []
-    await Retry(
+    await Retried(
         BrokenContent(url),
         TrackedNavigator(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))
     assert closed == created, (
-        f"Retry content left {len(created) - len(closed)} pages open"
+        f"Retried content left {len(created) - len(closed)} pages open"
     )

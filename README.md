@@ -64,7 +64,7 @@ from arana.sync.navigator import Headed, Instrumented, Sync
 
 browser = Instrumented(Headed(Sync(Chromium())))
 browser.open()
-page = arana.sync.page.Retry(browser.page("https://example.com"))
+page = arana.sync.page.Retried(browser.page("https://example.com"))
 response = page.open()
 print(response.status())
 page.close()
@@ -74,8 +74,8 @@ browser.close()
 ### Async
 
 Arana has two packages with the same modules: `arana.sync` and `arana.aio`. The
-package tells which flavor a class is (`arana.sync.page.Retry`,
-`arana.aio.page.Retry`), except for the browser itself, which is
+package tells which flavor a class is (`arana.sync.page.Retried`,
+`arana.aio.page.Retried`), except for the browser itself, which is
 `arana.sync.navigator.Sync` in one and `arana.aio.navigator.Async` in the other.
 Use `arana.aio` inside an `asyncio` event loop, where the synchronous API
 refuses to run, or to drive many pages at the same time:
@@ -96,7 +96,7 @@ async def main() -> None:
         browser.page("https://example.org"),
     )
     responses = await asyncio.gather(
-        *(arana.aio.page.Retry(page).open() for page in pages)
+        *(arana.aio.page.Retried(page).open() for page in pages)
     )
     for response in responses:
         print(response.url(), response.status())
@@ -109,12 +109,12 @@ asyncio.run(main())
 ## API Reference
 
 Every module of `arana.sync` and `arana.aio` defines an interface (an abstract
-class) and one or more implementations. Decorators share the name across
-modules (`Logged` and `Retry` exist for pages and contents), so it is better to
-import their modules (`import arana.sync.page`) and use the qualified names
-(`arana.sync.page.Logged`, `arana.sync.page.Retry`) to avoid name clashes. The
-modules `arana.console`, `arana.config` and `arana.rndm` are shared by both
-packages.
+class) and one or more implementations. `Logged` and `Retried` decorate both
+pages and contents, so it is better to import their modules
+(`import arana.sync.page`) and use the qualified names
+(`arana.sync.page.Retried`, `arana.sync.content.Retried`) to avoid name
+clashes. The modules `arana.console`, `arana.config` and `arana.rndm` are
+shared by both packages.
 
 ### `arana.sync.navigator`
 
@@ -274,7 +274,7 @@ page.close()
 browser.close()
 ```
 
-#### `arana.sync.page.Retry`
+#### `arana.sync.page.Retried`
 
 Decorator that, when opening the page raises an exception, waits and opens it
 again until it succeeds or the retries run out. In this last case, it returns a
@@ -294,7 +294,7 @@ from arana.sync.rndm import RandomWait
 
 browser = Sync(Chromium())
 browser.open()
-page = arana.sync.page.Retry(
+page = arana.sync.page.Retried(
     browser.page("https://example.com"), RandomWait(5, 15), 3
 )
 response = page.open()
@@ -502,7 +502,7 @@ from arana.sync.content import ContentText
 content = arana.sync.content.Logged(ContentText("https://example.com"), hours=2)
 ```
 
-#### `arana.sync.content.Retry`
+#### `arana.sync.content.Retried`
 
 Decorator that, when refining raises an exception, waits, opens the URL again
 in a new page of `browser` and refines it, until it succeeds or the retries
@@ -521,7 +521,7 @@ import arana.sync.content
 from arana.sync.content import ContentText
 from arana.sync.rndm import RandomWait
 
-content = arana.sync.content.Retry(
+content = arana.sync.content.Retried(
     ContentText("https://example.com"), browser, RandomWait(1, 5), 5
 )
 data = content.refine(response)
@@ -677,7 +677,7 @@ API.
   `Instrumented`; awaits `open`, `close` and `page`
 - `arana.aio.engine`: `Engine`, implemented by `Chromium`, `Firefox` and
   `Webkit`; awaits `browser`
-- `arana.aio.page`: `Page`, implemented by `PwPage`, `Logged` and `Retry`;
+- `arana.aio.page`: `Page`, implemented by `PwPage`, `Logged` and `Retried`;
   awaits `open`, `pause`, `close`, `reload` and `scroll`
 - `arana.aio.page`: `Pages`, implemented by `FingerprintedPages`; awaits `page`
 - `arana.aio.response`: `Response`, implemented by `PwResponse` and
@@ -688,7 +688,7 @@ API.
 - `arana.aio.element`: `Element`, implemented by `PwElement`; awaits `text`,
   `texts`, `visible`, `click`, `count` and `attribute`
 - `arana.aio.content`: `Content`, implemented by `ContentText`, `Logged` and
-  `Retry`; awaits `refine`
+  `Retried`; awaits `refine`
 - `arana.aio.rndm`: `RandomWait`; awaits `run`
 
 #### `arana.aio.page.FingerprintedPages`

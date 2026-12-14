@@ -13,7 +13,7 @@ from fake_https_server.retries import Retries, SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
 from arana.console import FakeConsole
-from arana.sync.content import Content, ContentText, Logged, Retry
+from arana.sync.content import Content, ContentText, Logged, Retried
 from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
 from arana.sync.navigator import Navigator, Sync
@@ -168,7 +168,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     )
 
 
-def test_retry_refines_again_after_unavailable_answers() -> None:
+def test_retried_refines_again_after_unavailable_answers() -> None:
     text = f"Back online {random.randint(1, 99999)}"
     server = Daemon(
         FakeHttpsServer(
@@ -184,17 +184,17 @@ def test_retry_refines_again_after_unavailable_answers() -> None:
     url = f"https://localhost:{server.port()}"
     browser = Sync(Chromium())
     browser.open()
-    result = Retry(ContentText(url), browser, RandomWait(0, 0), 5).refine(
+    result = Retried(ContentText(url), browser, RandomWait(0, 0), 5).refine(
         NotFoundResponse(url)
     )
     browser.close()
     server.stop()
     assert result.get("text") == text, (
-        "Retry content gave up after an unavailable answer"
+        "Retried content gave up after an unavailable answer"
     )
 
 
-def test_retry_gives_up_when_retries_run_out() -> None:
+def test_retried_gives_up_when_retries_run_out() -> None:
     retries = random.randint(1, 3)
     server = Daemon(
         FakeHttpsServer(
@@ -208,26 +208,26 @@ def test_retry_gives_up_when_retries_run_out() -> None:
     url = f"https://localhost:{server.port()}"
     browser = Sync(Chromium())
     browser.open()
-    result = Retry(ContentText(url), browser, RandomWait(0, 0), retries).refine(
-        NotFoundResponse(url)
-    )
+    result = Retried(
+        ContentText(url), browser, RandomWait(0, 0), retries
+    ).refine(NotFoundResponse(url))
     browser.close()
     server.stop()
     assert result == {}, (
-        f"Retry content kept refining after its {retries} retries"
+        f"Retried content kept refining after its {retries} retries"
     )
 
 
-def test_retry_closes_every_page_it_opens() -> None:
+def test_retried_closes_every_page_it_opens() -> None:
     url = f"https://localhost/{random.randint(1, 99999)}"
     created: list[str] = []
     closed: list[str] = []
-    Retry(
+    Retried(
         BrokenContent(url),
         TrackedNavigator(created, closed),
         RandomWait(0, 0),
         random.randint(1, 5),
     ).refine(NotFoundResponse(url))
     assert closed == created, (
-        f"Retry content left {len(created) - len(closed)} pages open"
+        f"Retried content left {len(created) - len(closed)} pages open"
     )

@@ -91,7 +91,7 @@ class PwResponse
 
 class PwPage
 class "Logged" as LoggedPage
-class "Retry" as RetryPage
+class "Retried" as RetriedPage
 
 class Sync
 class Chromium
@@ -108,7 +108,7 @@ class FakeConsole
 
 class ContentText
 class "Logged" as LoggedContent
-class "Retry" as RetryContent
+class "Retried" as RetriedContent
 
 Element <|.. PwElement
 
@@ -120,7 +120,7 @@ Response <|.. PwResponse
 
 Page <|.. PwPage
 Page <|.. LoggedPage
-Page <|.. RetryPage
+Page <|.. RetriedPage
 
 Navigator <|.. Sync
 
@@ -138,7 +138,7 @@ Console <|.. FakeConsole
 
 Content <|.. ContentText
 Content <|.. LoggedContent
-Content <|.. RetryContent
+Content <|.. RetriedContent
 
 Frame <.. Html
 Element <.. Html

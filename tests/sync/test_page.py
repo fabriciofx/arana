@@ -16,7 +16,7 @@ from arana.console import FakeConsole
 from arana.sync.engine import Chromium
 from arana.sync.html import PlainHtml
 from arana.sync.navigator import Sync
-from arana.sync.page import Logged, Page, Retry
+from arana.sync.page import Logged, Page, Retried
 from arana.sync.response import PwResponse, Response
 from arana.sync.rndm import RandomWait
 
@@ -125,7 +125,7 @@ def test_logged() -> None:
     )
 
 
-def test_retry() -> None:
+def test_retried() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
@@ -141,7 +141,7 @@ def test_retry() -> None:
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = Retry(browser.page(url))
+    page = Retried(browser.page(url))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -153,7 +153,7 @@ def test_retry() -> None:
     server.stop()
 
 
-def test_retry_logged() -> None:
+def test_retried_logged() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
@@ -169,7 +169,7 @@ def test_retry_logged() -> None:
     browser.open()
     server.start()
     url = f"https://localhost:{server.port()}/index.html"
-    page = Retry(Logged(browser.page(url), console=FakeConsole()))
+    page = Retried(Logged(browser.page(url), console=FakeConsole()))
     response = page.open()
     assert response.status() == success_ok
     assert (
@@ -198,7 +198,7 @@ def test_logs_timestamp_in_custom_timezone() -> None:
     )
 
 
-def test_retry_recovers_without_waiting() -> None:
+def test_retried_recovers_without_waiting() -> None:
     success_ok = 200
     server = Daemon(
         FakeHttpsServer(
@@ -213,7 +213,7 @@ def test_retry_recovers_without_waiting() -> None:
     server.start()
     browser = Sync(Chromium())
     browser.open()
-    page = Retry(
+    page = Retried(
         browser.page(f"https://localhost:{server.port()}/"),
         RandomWait(0, 0),
         5,
@@ -221,13 +221,13 @@ def test_retry_recovers_without_waiting() -> None:
     status = page.open().status()
     browser.close()
     server.stop()
-    assert status == success_ok, "Retry page did not recover without waiting"
+    assert status == success_ok, "Retried page did not recover without waiting"
 
 
-def test_retry_opens_again_until_it_succeeds() -> None:
+def test_retried_opens_again_until_it_succeeds() -> None:
     success_ok = 200
     failures = random.randint(1, 5)
-    page = Retry(
+    page = Retried(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -238,14 +238,14 @@ def test_retry_opens_again_until_it_succeeds() -> None:
     )
     response = page.open()
     assert response.status() == success_ok, (
-        f"Retry page gave up before its {failures} retries were spent"
+        f"Retried page gave up before its {failures} retries were spent"
     )
 
 
-def test_retry_gives_up_when_retries_run_out() -> None:
+def test_retried_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
-    page = Retry(
+    page = Retried(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -256,5 +256,5 @@ def test_retry_gives_up_when_retries_run_out() -> None:
     )
     response = page.open()
     assert response.status() == not_found, (
-        f"Retry page kept opening after its {failures - 1} retries"
+        f"Retried page kept opening after its {failures - 1} retries"
     )

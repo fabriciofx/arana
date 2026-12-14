@@ -163,7 +163,7 @@ class Logged(Page):
 
 
 @final
-class Retry(Page):
+class Retried(Page):
     def __init__(
         self,
         page: Page,

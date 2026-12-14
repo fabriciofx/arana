@@ -16,7 +16,7 @@ from fake_https_server.server import Daemon, FakeHttpsServer
 from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
 from arana.aio.navigator import Async
-from arana.aio.page import Logged, Page, Retry
+from arana.aio.page import Logged, Page, Retried
 from arana.aio.response import PwResponse, Response
 from arana.aio.rndm import RandomWait
 from arana.console import FakeConsole
@@ -135,7 +135,7 @@ async def test_async_logged_page_logs_open_and_close() -> None:
     ), "Logged page did not log its opening and closing"
 
 
-async def test_async_retry_recovers_without_waiting() -> None:
+async def test_async_retried_recovers_without_waiting() -> None:
     msg = f"Retry {random.randint(1, 99999)}"
     server = Daemon(
         FakeHttpsServer(
@@ -151,7 +151,7 @@ async def test_async_retry_recovers_without_waiting() -> None:
     browser = Async(Chromium())
     async with asyncio.timeout(90):
         await browser.open()
-        page = Retry(
+        page = Retried(
             Logged(
                 await browser.page(f"https://localhost:{server.port()}/"),
                 console=FakeConsole(),
@@ -164,11 +164,11 @@ async def test_async_retry_recovers_without_waiting() -> None:
         await browser.close()
     server.stop()
     assert content == f"<html><head></head><body>{msg}</body></html>", (
-        "Retry page did not recover after the server failures"
+        "Retried page did not recover after the server failures"
     )
 
 
-async def test_async_retry_gives_up_after_max_retries() -> None:
+async def test_async_retried_gives_up_after_max_retries() -> None:
     not_found = 404
     server = Daemon(
         FakeHttpsServer(
@@ -182,7 +182,7 @@ async def test_async_retry_gives_up_after_max_retries() -> None:
     browser = Async(Chromium())
     async with asyncio.timeout(60):
         await browser.open()
-        page = Retry(
+        page = Retried(
             await browser.page(f"https://localhost:{server.port()}/"),
             RandomWait(0, 0),
             random.randint(1, 3),
@@ -191,7 +191,7 @@ async def test_async_retry_gives_up_after_max_retries() -> None:
         await browser.close()
     server.stop()
     assert response.status() == not_found, (
-        "Retry page did not give up after its maximum retries"
+        "Retried page did not give up after its maximum retries"
     )
 
 
@@ -237,10 +237,10 @@ async def test_async_logs_timestamp_in_custom_timezone() -> None:
     )
 
 
-async def test_async_retry_opens_again_until_it_succeeds() -> None:
+async def test_async_retried_opens_again_until_it_succeeds() -> None:
     success_ok = 200
     failures = random.randint(1, 5)
-    page = Retry(
+    page = Retried(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -251,14 +251,14 @@ async def test_async_retry_opens_again_until_it_succeeds() -> None:
     )
     response = await page.open()
     assert response.status() == success_ok, (
-        f"Retry page gave up before its {failures} retries were spent"
+        f"Retried page gave up before its {failures} retries were spent"
     )
 
 
-async def test_async_retry_gives_up_when_retries_run_out() -> None:
+async def test_async_retried_gives_up_when_retries_run_out() -> None:
     not_found = 404
     failures = random.randint(2, 5)
-    page = Retry(
+    page = Retried(
         FlakyPage(
             f"https://localhost/{random.randint(1, 99999)}",
             failures,
@@ -269,5 +269,5 @@ async def test_async_retry_gives_up_when_retries_run_out() -> None:
     )
     response = await page.open()
     assert response.status() == not_found, (
-        f"Retry page kept opening after its {failures - 1} retries"
+        f"Retried page kept opening after its {failures - 1} retries"
     )
