@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
+import itertools
 import random
 import re
+import threading
 from datetime import datetime, timedelta, timezone
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
+from fake_https_server.retries import SyncRetries
 from fake_https_server.server import Daemon, FakeHttpsServer
 
 import arana.browser
@@ -98,7 +101,7 @@ def test_retry() -> None:
         FakeHttpsServer(
             Fail(
                 ContentGet(msg),
-                retries,
+                SyncRetries(retries, itertools.count(), threading.Lock()),
             )
         )
     )
@@ -126,7 +129,7 @@ def test_retry_logged() -> None:
         FakeHttpsServer(
             Fail(
                 ContentGet(msg),
-                retries,
+                SyncRetries(retries, itertools.count(), threading.Lock()),
             )
         )
     )
