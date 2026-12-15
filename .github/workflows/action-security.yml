@@ -11,12 +11,13 @@ name: action-security
     branches:
       - main
       - master
-permissions:
-  actions: read
-  contents: read
-  security-events: write
+permissions: {}
 jobs:
   action-security:
+    permissions:
+      actions: read  # lets zizmor-action upload its results
+      contents: read
+      security-events: write  # uploads code scanning alerts
     # yamllint disable-line rule:line-length
     uses: fabriciofx/github-workflows/.github/workflows/action-security-template.yml@main
     secrets:

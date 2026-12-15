@@ -16,33 +16,38 @@ defaults:
   run:
     shell: bash -xeuo pipefail {0}
 permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  playwright-version:
+  playwright-image:
+    name: Check the Playwright image matches uv.lock
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Read Playwright version from uv.lock
-        id: version
+      - name: Compare the Playwright versions
         run: |
-          version="$(awk '/^name = "playwright"$/ {found = 1; next} found && /^version = / {gsub(/"/, "", $3); print $3; exit}' uv.lock)"
-          test -n "${version}"
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          locked="$(awk '/^name = "playwright"$/ {found = 1; next} found && /^version = / {gsub(/"/, "", $3); print $3; exit}' uv.lock)"
+          image="$(grep -oE 'playwright/python:v[0-9]+\.[0-9]+\.[0-9]+' .github/workflows/python-tests.yml | head -1 | cut -d v -f 2)"
+          if [[ "${locked}" != "${image}" ]]; then
+            echo "::error::uv.lock locks Playwright ${locked}, but the test image is for Playwright ${image}: update the image tag and digest in .github/workflows/python-tests.yml"
+            exit 1
+          fi
   python-tests:
-    needs: playwright-version
+    name: Run tests on Python ${{ matrix.python }}
+    needs: playwright-image
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     container:
-      image: mcr.microsoft.com/playwright/python:v${{ needs.playwright-version.outputs.version }}-noble
+      image: mcr.microsoft.com/playwright/python:v1.66.0-noble@sha256:3bf4f79ee1a783259b966e0b6f5ec2275c50090afdcb08b12bb4cc03d53396d0
       options: --user 1001
     strategy:
       fail-fast: false
@@ -65,17 +70,11 @@ jobs:
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - name: Install venv and dependencies
         run: uv sync
-      - name: Recreate certificates
-        env:
-          SSL_SERVER_KEY: ${{ secrets.SSL_SERVER_KEY }}
-          SSL_SERVER_CRT: ${{ secrets.SSL_SERVER_CRT }}
-          SSL_CA_CRT: ${{ secrets.SSL_CA_CRT }}
+      - name: Create test certificates
         run: |
-          if [[ -n "${SSL_SERVER_KEY}" ]]; then
-            mkdir certificates
-            echo "${SSL_SERVER_KEY}" | base64 --decode > certificates/server.key
-            echo "${SSL_SERVER_CRT}" | base64 --decode > certificates/server.crt
-            echo "${SSL_CA_CRT}" | base64 --decode > certificates/ca.crt
-          fi
+          mkdir certificates
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj "/CN=Arana Test CA" -keyout certificates/ca.key -out certificates/ca.crt
+          openssl req -newkey rsa:2048 -nodes -sha256 -subj "/CN=localhost" -keyout certificates/server.key -out certificates/server.csr
+          openssl x509 -req -sha256 -days 1 -in certificates/server.csr -CA certificates/ca.crt -CAkey certificates/ca.key -CAcreateserial -out certificates/server.crt -extfile <(printf "subjectAltName=DNS:localhost")
       - name: Run tests
         run: uv run pytest
