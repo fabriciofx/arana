@@ -5,7 +5,7 @@ import re
 from typing import final
 
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 from playwright.sync_api import sync_playwright
 
 from arana.console import FakeConsole
@@ -15,7 +15,6 @@ from arana.sync.pages import FingerprintedPages, Pages
 from arana.sync.response import NotFoundResponse, Response
 from arana.sync.session import PlaywrightSession, Traced
 from arana.sync.wait import RandomWait
-from tests.safe_port import SafePort
 
 
 @final
@@ -79,9 +78,7 @@ def test_session_closes_its_browser() -> None:
 
 def test_session_opens_served_page() -> None:
     success_ok = 200
-    server = Daemon(
-        FakeHttpsServer(ContentGet("Hello, Session!"), port=SafePort())
-    )
+    server = Daemonized(FakeHttpsServer(ContentGet("Hello, Session!")))
     server.start()
     playwright = sync_playwright().start()
     browser = Chromium().browser(playwright, headless=True)

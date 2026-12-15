@@ -8,7 +8,7 @@ from typing import Any, final
 
 from fake_https_server.request import ContentGet, Request
 from fake_https_server.retries import Retries, SyncRetries
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
 from arana.console import FakeConsole
 from arana.sync.content import Content, ContentText, Logged, Retried
@@ -20,7 +20,6 @@ from arana.sync.response import NotFoundResponse, PlaywrightResponse, Response
 from arana.sync.session import Session
 from arana.sync.wait import RandomWait
 from arana.timestamp import FakeTimestamp
-from tests.safe_port import SafePort
 
 
 @final
@@ -126,7 +125,7 @@ def test_content_text_reads_body_text() -> None:
     success_ok = 200
     text = "It works!"
     session = Sync(Chromium()).session()
-    server = Daemon(FakeHttpsServer(ContentGet(text), port=SafePort()))
+    server = Daemonized(FakeHttpsServer(ContentGet(text)))
     server.start()
     url = f"https://localhost:{server.port()}"
     page = session.page(url)
@@ -146,9 +145,7 @@ def test_logged_content_writes_the_given_timestamp() -> None:
     )
     console = FakeConsole()
     session = Sync(Chromium()).session()
-    server = Daemon(
-        FakeHttpsServer(ContentGet("Jiminy Cricket"), port=SafePort())
-    )
+    server = Daemonized(FakeHttpsServer(ContentGet("Jiminy Cricket")))
     server.start()
     url = f"https://localhost:{server.port()}"
     page = session.page(url)
@@ -164,7 +161,7 @@ def test_logged_content_writes_the_given_timestamp() -> None:
 
 def test_retried_refines_again_after_unavailable_answers() -> None:
     text = f"Back online {random.randint(1, 99999)}"
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Unavailable(
                 ContentGet(text),
@@ -172,7 +169,6 @@ def test_retried_refines_again_after_unavailable_answers() -> None:
                     random.randint(1, 3), itertools.count(), threading.Lock()
                 ),
             ),
-            port=SafePort(),
         )
     )
     server.start()
@@ -190,13 +186,12 @@ def test_retried_refines_again_after_unavailable_answers() -> None:
 
 def test_retried_content_gives_up_when_retries_run_out() -> None:
     retries = random.randint(1, 3)
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Unavailable(
                 ContentGet("Never served"),
                 SyncRetries(retries + 1, itertools.count(), threading.Lock()),
             ),
-            port=SafePort(),
         )
     )
     server.start()

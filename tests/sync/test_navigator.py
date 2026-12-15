@@ -4,19 +4,16 @@ import random
 import re
 
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
 from arana.console import FakeConsole
 from arana.sync.engine import Chromium, Firefox, Webkit
 from arana.sync.navigator import Instrumented, Navigator, Sync
 from arana.timestamp import FakeTimestamp
-from tests.safe_port import SafePort
 
 
 def status(navigator: Navigator) -> int:
-    server = Daemon(
-        FakeHttpsServer(ContentGet("Hello, Spider!"), port=SafePort())
-    )
+    server = Daemonized(FakeHttpsServer(ContentGet("Hello, Spider!")))
     server.start()
     session = navigator.session()
     page = session.page(f"https://localhost:{server.port()}")

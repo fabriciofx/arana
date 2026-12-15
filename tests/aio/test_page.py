@@ -10,7 +10,7 @@ from typing import final
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.retries import SyncRetries
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
 from arana.aio.engine import Chromium
 from arana.aio.html import PlainHtml
@@ -20,7 +20,6 @@ from arana.aio.response import PlaywrightResponse, Response
 from arana.aio.wait import RandomWait
 from arana.console import FakeConsole
 from arana.timestamp import FakeTimestamp
-from tests.safe_port import SafePort
 
 
 @final
@@ -79,10 +78,8 @@ async def test_async_page_closes_without_being_opened() -> None:
 
 async def test_async_page_reads_element_text() -> None:
     msg = f"Spider {random.randint(1, 99999)}"
-    server = Daemon(
-        FakeHttpsServer(
-            ContentGet(f"<p id='spider'>{msg}</p>"), port=SafePort()
-        )
+    server = Daemonized(
+        FakeHttpsServer(ContentGet(f"<p id='spider'>{msg}</p>"))
     )
     server.start()
     async with asyncio.timeout(60):
@@ -97,10 +94,8 @@ async def test_async_page_reads_element_text() -> None:
 
 async def test_async_page_reads_element_attribute() -> None:
     link = f"/web/{random.randint(1, 99999)}"
-    server = Daemon(
-        FakeHttpsServer(
-            ContentGet(f"<a href='{link}'>web</a>"), port=SafePort()
-        )
+    server = Daemonized(
+        FakeHttpsServer(ContentGet(f"<a href='{link}'>web</a>"))
     )
     server.start()
     async with asyncio.timeout(60):
@@ -114,10 +109,8 @@ async def test_async_page_reads_element_attribute() -> None:
 
 
 async def test_async_page_finishes_scrolling() -> None:
-    server = Daemon(
-        FakeHttpsServer(
-            FileContentGet("tests/contents/large.html"), port=SafePort()
-        )
+    server = Daemonized(
+        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     server.start()
     async with asyncio.timeout(120):
@@ -131,7 +124,7 @@ async def test_async_page_finishes_scrolling() -> None:
 
 
 async def test_async_logged_page_logs_opening_and_closing() -> None:
-    server = Daemon(FakeHttpsServer(ContentGet("Web"), port=SafePort()))
+    server = Daemonized(FakeHttpsServer(ContentGet("Web")))
     server.start()
     console = FakeConsole()
     url = f"https://localhost:{server.port()}/web"
@@ -151,7 +144,7 @@ async def test_async_logged_page_logs_opening_and_closing() -> None:
 
 async def test_async_retried_recovers_without_waiting() -> None:
     msg = f"Retry {random.randint(1, 99999)}"
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Fail(
                 ContentGet(msg),
@@ -159,7 +152,6 @@ async def test_async_retried_recovers_without_waiting() -> None:
                     random.randint(1, 3), itertools.count(), threading.Lock()
                 ),
             ),
-            port=SafePort(),
         )
     )
     server.start()
@@ -184,13 +176,12 @@ async def test_async_retried_recovers_without_waiting() -> None:
 
 async def test_async_retried_gives_up_when_the_server_keeps_failing() -> None:
     not_found = 404
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Fail(
                 ContentGet("never"),
                 SyncRetries(1000, itertools.count(), threading.Lock()),
             ),
-            port=SafePort(),
         )
     )
     server.start()
@@ -212,9 +203,7 @@ async def test_async_retried_gives_up_when_the_server_keeps_failing() -> None:
 async def test_async_session_opens_pages_concurrently() -> None:
     total = random.randint(3, 8)
     success_ok = 200
-    server = Daemon(
-        FakeHttpsServer(ContentGet("Many spiders"), port=SafePort())
-    )
+    server = Daemonized(FakeHttpsServer(ContentGet("Many spiders")))
     server.start()
     async with asyncio.timeout(120):
         session = await Async(Chromium()).session()

@@ -25,7 +25,7 @@ bug-tracker = "https://github.com/fabriciofx/arana/issues"
 
 [dependency-groups]
 dev = [
-    "fake-https-server>=0.1.0",
+    "fake-https-server>=0.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-playwright>=0.10.0",
     "pytest-timeout>=2.4.0",

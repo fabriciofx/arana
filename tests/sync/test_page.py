@@ -9,7 +9,7 @@ from typing import final
 
 from fake_https_server.request import ContentGet, Fail, FileContentGet
 from fake_https_server.retries import SyncRetries
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
 from arana.console import FakeConsole
 from arana.sync.engine import Chromium
@@ -19,7 +19,6 @@ from arana.sync.page import Logged, Page, Retried
 from arana.sync.response import PlaywrightResponse, Response
 from arana.sync.wait import RandomWait
 from arana.timestamp import FakeTimestamp
-from tests.safe_port import SafePort
 
 
 @final
@@ -76,10 +75,8 @@ def test_page_closes_without_being_opened() -> None:
 
 def test_page_finishes_scrolling() -> None:
     success_ok = 200
-    server = Daemon(
-        FakeHttpsServer(
-            FileContentGet("tests/contents/large.html"), port=SafePort()
-        )
+    server = Daemonized(
+        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     session = Sync(Chromium()).session()
     server.start()
@@ -95,10 +92,8 @@ def test_page_finishes_scrolling() -> None:
 
 
 def test_logged_page_logs_opening_and_closing() -> None:
-    server = Daemon(
-        FakeHttpsServer(
-            FileContentGet("tests/contents/large.html"), port=SafePort()
-        )
+    server = Daemonized(
+        FakeHttpsServer(FileContentGet("tests/contents/large.html"))
     )
     console = FakeConsole()
     session = Sync(Chromium()).session()
@@ -128,13 +123,12 @@ def test_retried_page_recovers_from_a_server_failure() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Fail(
                 ContentGet(msg),
                 SyncRetries(retries, itertools.count(), threading.Lock()),
             ),
-            port=SafePort(),
         )
     )
     session = Sync(Chromium()).session()
@@ -156,13 +150,12 @@ def test_retried_recovers_a_logged_page() -> None:
     success_ok = 200
     retries = 1
     msg = "Retry Page Test!"
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Fail(
                 ContentGet(msg),
                 SyncRetries(retries, itertools.count(), threading.Lock()),
             ),
-            port=SafePort(),
         )
     )
     session = Sync(Chromium()).session()
@@ -199,7 +192,7 @@ def test_logged_page_writes_the_given_timestamp() -> None:
 
 def test_retried_recovers_without_waiting() -> None:
     success_ok = 200
-    server = Daemon(
+    server = Daemonized(
         FakeHttpsServer(
             Fail(
                 ContentGet("Hurry up"),
@@ -207,7 +200,6 @@ def test_retried_recovers_without_waiting() -> None:
                     random.randint(1, 3), itertools.count(), threading.Lock()
                 ),
             ),
-            port=SafePort(),
         )
     )
     server.start()
