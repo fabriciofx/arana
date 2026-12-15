@@ -73,8 +73,40 @@ jobs:
       - name: Create test certificates
         run: |
           mkdir certificates
-          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj "/CN=Arana Test CA" -keyout certificates/ca.key -out certificates/ca.crt
-          openssl req -newkey rsa:2048 -nodes -sha256 -subj "/CN=localhost" -keyout certificates/server.key -out certificates/server.csr
-          openssl x509 -req -sha256 -days 1 -in certificates/server.csr -CA certificates/ca.crt -CAkey certificates/ca.key -CAcreateserial -out certificates/server.crt -extfile <(printf "subjectAltName=DNS:localhost")
+          cd certificates
+          cat > openssl.cnf <<'CNF'
+          [ req ]
+          default_md         = sha384
+          distinguished_name = req_distinguished_name
+          x509_extensions    = v3_ca
+
+          [ req_distinguished_name ]
+          commonName = Common Name (e.g. server FQDN or YOUR name)
+
+          [ v3_ca ]
+          subjectKeyIdentifier = hash
+          authorityKeyIdentifier = keyid:always,issuer
+          basicConstraints = critical, CA:TRUE, pathlen:0
+          keyUsage = critical, keyCertSign, cRLSign
+          nameConstraints = critical, permitted;DNS:localhost, permitted;IP:127.0.0.1/255.255.255.255, permitted;IP:::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+
+          [ v3_server ]
+          subjectKeyIdentifier = hash
+          authorityKeyIdentifier = keyid:always,issuer
+          basicConstraints = critical, CA:FALSE
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = serverAuth
+          subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
+          CNF
+          openssl rand -base64 48 > ca.pass
+          openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 | openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 600000 -passout file:ca.pass -out ca.key
+          openssl req -new -x509 -key ca.key -passin file:ca.pass -sha384 -days 1 -subj "/CN=Arana Test CA" -config openssl.cnf -out ca.crt
+          grep -q "Certificate Sign, CRL Sign" <<< "$(openssl x509 -in ca.crt -noout -ext keyUsage)"
+          openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out server.key
+          openssl req -new -key server.key -subj "/CN=localhost" -config openssl.cnf -out server.csr
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -passin file:ca.pass -CAcreateserial -out server.crt -days 1 -sha384 -extfile openssl.cnf -extensions v3_server
+          grep -q "DNS:localhost, IP Address:127.0.0.1, IP Address:0:0:0:0:0:0:0:1" <<< "$(openssl x509 -in server.crt -noout -ext subjectAltName)"
+          openssl verify -CAfile ca.crt server.crt
+          rm ca.pass
       - name: Run tests
         run: uv run pytest
